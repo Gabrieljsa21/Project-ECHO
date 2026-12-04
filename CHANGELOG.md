@@ -4,6 +4,13 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-04
+
+### Adicionado
+
+- **"Que música é essa?"** - nova rota `POST /identificar` e novo `echo/core/identificar.py`. O ECHO grava 10 segundos do som do PC pelo loopback WASAPI (biblioteca `soundcard`), de todas as saídas ao mesmo tempo, fica com a mais alta e identifica a faixa pelo Shazam (`shazamio`, sem chave). A resposta traz título, artista, álbum, ano, capa, link e o voto atual da pessoa. Sem reconhecimento, grava de novo uma vez; silêncio, falta de saída de som e erro do Shazam voltam como `motivo`. O microfone nunca é usado. Testado com trilha de jogo tocando no PC: identificou em cerca de 1 s depois da gravação. A GAIA usa a rota na tag `<QUE_MUSICA>`. Ver `docs/ARQUITETURA.md`.
+- Dependências `numpy`, `soundcard` e `shazamio`.
+
 ## [0.4.2] - 2026-11-13
 
 ### Corrigido
