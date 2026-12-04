@@ -1,11 +1,14 @@
 [project]
 name = "echo"
-version = "0.4.2"
+version = "0.5.0"
 description = "Modo DJ da GAIA (perfil musical, ranking determinístico, Radar Musical semanal) - processo próprio, sem interface gráfica, consumido pela GAIA via HTTP."
 requires-python = ">=3.11"
 dependencies = [
     "requests>=2.31",
     "python-dotenv",
+    "numpy>=2.0",
+    "soundcard>=0.4.6",
+    "shazamio>=0.9",
 ]
 
 [project.optional-dependencies]

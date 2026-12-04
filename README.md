@@ -14,7 +14,8 @@ Serviço de recomendação musical que mantém um perfil de gosto, prepara o Rad
 - recomendações com base em artistas, gêneros e avaliações;
 - controle de repetição por histórico e por sessão;
 - nota por artista, em que cada curtida conta, e cinco chances antes de deixar de recomendar um artista descurtido;
-- fila pessoal preparada com antecedência.
+- fila pessoal preparada com antecedência;
+- "Que música é essa?": grava alguns segundos do som do PC e identifica a faixa pelo Shazam.
 
 O ECHO trabalha com dados e escolhas musicais. Ele não reproduz áudio e não tem interface gráfica.
 
@@ -31,7 +32,8 @@ O cabelo e o círculo criam um fluxo que retorna sobre si mesmo. A figura repres
 ## Requisitos
 
 - Python 3.11 ou mais recente;
-- chave gratuita do Last.fm para buscar músicas e lançamentos.
+- chave gratuita do Last.fm para buscar músicas e lançamentos;
+- Windows, para a identificação de música (grava o som do PC por loopback WASAPI, sem precisar da Mixagem estéreo).
 
 ## Instalação e uso
 
@@ -55,7 +57,7 @@ pytest
 
 ## Integrações com outros projetos
 
-- **GAIA:** agenda a criação do Radar e apresenta as recomendações em conversa.
+- **GAIA:** agenda a criação do Radar, apresenta as recomendações em conversa e responde "que música é essa?" pela rota `POST /identificar`.
 - **ERIS:** envia o que está tocando em uma chamada e usa a próxima sugestão do ECHO.
 - **SIREN:** transforma as escolhas do ECHO em música tocando no desktop e acrescenta biblioteca, favoritos e playlists.
 

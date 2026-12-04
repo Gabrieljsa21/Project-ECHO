@@ -516,6 +516,16 @@ Pedido do usuário: "tem como fazer o siren recomendar as musicas oficiais em ve
 
 Limitação conhecida: título de uma palavra só e sem pista ("Impossible", "Runnin") vira a versão mais ouvida no Last.fm, que pode não ser a usada no vídeo. Na validação com o pool real, 19 das 25 viraram oficiais e 6 saíram por falta de resultado confiável.
 
+## "Que música é essa?" (`identificar.py`, 2026-12-04)
+
+A GAIA pergunta pela rota `POST /identificar` (`{"discord_user_id", "segundos"}`, padrão 10, entre 3 e 20). Resposta: `{"faixa": {titulo, artista, album, ano, capa, link, voto} | null, "motivo": null | "sem_saida" | "silencio" | "nao_reconhecida" | "erro_shazam"}`.
+
+- **Captura:** loopback WASAPI pela biblioteca `soundcard`. Todas as saídas são gravadas em paralelo e vale a de maior volume (RMS), porque a saída padrão nem sempre é a que toca: no PC do usuário a padrão é o VB-Cable, repassado ao fone G06. Saída com erro (em uso exclusivo, desconectada) fica de fora sem derrubar o pedido. Abaixo de RMS 0,002 o resultado é `silencio` e o Shazam não é chamado.
+- **COM no Windows:** o `soundcard` inicia o COM só na thread que o importa. Cada pedido HTTP roda numa thread nova, então `_iniciar_com` chama `CoInitializeEx` em cada uma, sempre depois da importação (antes dela, a importação falha com `S_FALSE`).
+- **Identificação:** `shazamio` (API não oficial do Shazam, sem chave). O WAV mono de 16 bits é montado em memória, sem `ffmpeg`. Tempo limite de 20 s por chamada, porque as novas tentativas internas do `shazamio` já levaram 105 s num teste. Sem reconhecimento, uma segunda gravação.
+- **Escolha do serviço (teste de 2026-12-04):** o `shazamio` acertou 3 de 4 trechos de 10 s de uma trilha do Clair Obscur, inclusive com volume a 30% e ruído, em 0,4 a 1,6 s. AcoustID/Chromaprint ficou de fora porque precisa de trechos longos e limpos da gravação original. AudD é pago.
+- **Curtir depois:** o ECHO só identifica. Quando o usuário aceita, a GAIA vota pela rota que já existia, `POST /radar/feedback_ao_vivo` com `positivo`, e o SIREN puxa a curtida para "Músicas Curtidas" na sincronização de votos.
+
 ## Persistência (`data/`, gitignored)
 
 `perfil.json`, `historico_recomendacoes.json`, `eventos_escuta.json`, `radar_estado.json`, `pool_musical.json`, `artistas.json` e `cache_generos_lastfm.json`. Os arquivos de perfil, Radar, pool e artistas usam o formato `{discord_user_id: {...}}`. A migração do formato antigo (um perfil só) foi removida na 0.4.0.
@@ -590,3 +600,5 @@ Musical"). A entrega proativa usa `resumir_com_ia` pra apresentar a seleção co
 a persona (nunca inventa música/artista - só sintetiza a partir do Radar real);
 a tag sob demanda continua disponível independente desse toggle, gatilhada só
 por `echo_client.esta_configurado()`.
+
+Desde 2026-12-04, as tags `<QUE_MUSICA>` e `<CURTIR_MUSICA>` usam `POST /identificar` e `POST /radar/feedback_ao_vivo` (ver "Que música é essa?" acima).

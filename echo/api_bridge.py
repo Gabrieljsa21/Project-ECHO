@@ -22,6 +22,7 @@ from echo.core import continuacao as continuacao_mod
 from echo.core import em_alta as em_alta_mod
 from echo.core import redescobertas as redescobertas_mod
 from echo.core import versoes as versoes_mod
+from echo.core import identificar as identificar_mod
 from echo.providers import obter_provedor, ProvedorIndisponivel
 
 LOCAL_API_HOST = "127.0.0.1"
@@ -278,6 +279,15 @@ class _API(BaseHTTPRequestHandler):
                 discord_user_id, provedor, corpo.get("excluir", []), corpo.get("penalidades_sessao"),
             )
             self._responder_json({"semente": semente})
+        elif caminho == "/identificar":
+            # "Que música é essa?" (2026-12-04): grava o som do PC e pergunta
+            # ao Shazam. Devolve também o voto atual, pra GAIA saber se a
+            # faixa já está nas curtidas antes de oferecer adicionar.
+            resultado = identificar_mod.identificar(_inteiro(corpo.get("segundos"), identificar_mod.SEGUNDOS_PADRAO))
+            faixa = resultado["faixa"]
+            if faixa:
+                faixa["voto"] = historico_mod.obter_voto(discord_user_id, faixa["titulo"], faixa["artista"])
+            self._responder_json(resultado)
         elif caminho == "/perfil/importar_historico":
             try:
                 provedor = obter_provedor()
