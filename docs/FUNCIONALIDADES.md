@@ -38,6 +38,7 @@ Estado atual, conferido no código. O histórico de mudanças fica no `CHANGELOG
 - **Redescobertas:** faixas curtidas que não aparecem há pelo menos 180 dias, a mais esquecida primeiro. Usa só dados locais.
 - Lista de artistas com nota, estado (normal, em prova, rejeitado) e votos, e detalhe do artista com as faixas populares.
 - Informações de faixa (álbum e duração) para as colunas do SIREN.
+- Gêneros de uma lista de artistas, para o slide de gênero da Retrospectiva do SIREN.
 - Listas de faixas aprovadas e desaprovadas por pessoa.
 
 ## Que música é essa?

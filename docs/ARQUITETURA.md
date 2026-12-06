@@ -208,6 +208,10 @@ formato do parâmetro importa.
   `discord_user_id`) - `{"album", "duracao"}` (segundos) pelo Last.fm
   `track.getInfo`, cache de 30 dias por faixa em memória do módulo, 2ª
   tentativa com título limpo. Colunas "Álbum"/"Duração" do SIREN.
+- `GET /generos?artistas=A|B|C` (0.6.0, sem `discord_user_id`) -
+  `{"generos": {nome em minúsculas: [tags]}}` pelo `resolver_generos` do
+  provedor (cache de gênero em disco, até 50 artistas por chamada). Slide de
+  gênero da Retrospectiva do SIREN.
 - `GET /perfil/voto?titulo=&artista=` (novo, 2026-08-27) -
   `{"voto": "positivo"|"negativo"|null}` - se essa faixa já foi avaliada
   antes por essa pessoa (`historico.obter_voto`). Usado pelo ERIS pra
