@@ -75,7 +75,7 @@ def test_info_da_faixa_tenta_titulo_limpo_e_guarda(monkeypatch):
     provedor = deezer_mod.ProvedorDeezer()
     assert provedor.obter_info_faixa("Ira!", "Girassol (Ao Vivo)") == {"album": "Isso É Amor", "duracao": 201}
     provedor.obter_info_faixa("Ira!", "Girassol (Ao Vivo)")
-    assert len(consultas) == 2  # a segunda vez veio do cache
+    assert len(consultas) == 3  # avançada, livre e título limpo; a segunda vez veio do cache
 
 
 def test_similares_e_top_pelo_id_do_artista(monkeypatch):
@@ -99,3 +99,17 @@ def test_similares_e_top_pelo_id_do_artista(monkeypatch):
 def test_historico_do_usuario_indisponivel():
     with pytest.raises(ProvedorIndisponivel):
         deezer_mod.ProvedorDeezer().obter_top_artistas_usuario()
+
+
+def test_info_cai_na_busca_livre_quando_a_avancada_nao_acha(monkeypatch):
+    monkeypatch.setattr(deezer_mod, "_cache_info_faixa", {})
+
+    def _dz(caminho, **params):
+        if params["q"].startswith("artist:"):
+            return {"data": []}
+        return {"data": [
+            {"title": "Outsider", "artist": {"name": "Staind"}, "album": {"title": "Errado"}, "duration": 1},
+            {"title": "Outside", "artist": {"name": "Staind"}, "album": {"title": "Break the Cycle"}, "duration": 293},
+        ]}
+    monkeypatch.setattr(deezer_mod, "_deezer", _dz)
+    assert deezer_mod.ProvedorDeezer().obter_info_faixa("Staind", "Outside") == {"album": "Break the Cycle", "duracao": 293}

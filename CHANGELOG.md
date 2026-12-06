@@ -4,6 +4,12 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-06
+
+### Corrigido
+
+- **Álbum e duração vazios para faixa conhecida** - a busca avançada do Deezer (`artist:"" track:""`) às vezes não acha a faixa ("Staind - Outside" voltava sem álbum nem duração no `/faixa/info`). Agora, sem resultado, o ECHO tenta a busca livre e aceita só a faixa do mesmo artista com o mesmo título, sem parênteses.
+
 ## [0.7.0] - 2026-12-06
 
 ### Alterado
