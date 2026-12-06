@@ -163,7 +163,7 @@ class _API(BaseHTTPRequestHandler):
                 self._responder_json({"erro": str(e), "album": None, "duracao": None}, status=503)
         elif caminho == "/generos":
             # Slide de gênero da Retrospectiva do SIREN (0.6.0): tags do
-            # Last.fm de cada artista, com o cache de gênero do provedor.
+            # MusicBrainz de cada artista, com o cache de gênero do provedor.
             nomes = [n.strip() for n in (params.get("artistas") or [""])[0].split("|") if n.strip()]
             try:
                 self._responder_json({"generos": obter_provedor().resolver_generos(nomes) if nomes else {}})

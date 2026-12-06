@@ -5,9 +5,9 @@ Radar Musical sob demanda E proativo (semanal, via Agendador Diário da GAIA),
 histórico/dedup, feedback 👍/👎, validado contra a API real do Last.fm com
 credencial real do usuário. Ver `CHANGELOG.md` pro detalhe completo.
 
-## Prioridade alta
+## Prioridade baixa
 
-- **Last.fm recusa a chave sem assinatura Pro** - desde 2026-12 toda chamada volta `403` com erro 33 ("Pro Required"), inclusive `chart.gettopartists`. Radar, Em alta, busca, informação de faixa e gênero de artista novo param; o gênero de artista já visto sai do cache vencido (0.6.1). Caminhos: assinar o Pro, gerar outra chave ou trocar de provedor (Deezer, MusicBrainz, ListenBrainz). Complexidade: média a alta. Status: não iniciado.
+- **Histórico real de escuta sem Last.fm** - desde a 0.7.0 (Deezer) não há fonte para `obter_top_artistas_usuario` e afins; a importação do histórico (`/perfil/importar_historico`) responde indisponível. Caminho possível: ListenBrainz com usuário próprio. Complexidade: média. Status: não iniciado.
 
 ## Prioridade média (Fase 2 do ECHO_SPEC)
 

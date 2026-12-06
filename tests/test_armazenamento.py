@@ -10,7 +10,7 @@ from echo import api_bridge
 from echo.core import armazenamento
 from echo.core import historico as historico_mod
 from echo.providers import ProvedorIndisponivel
-from echo.providers import lastfm as lastfm_mod
+from echo.providers import deezer as deezer_mod
 
 USUARIO = "111111"
 
@@ -249,20 +249,22 @@ def test_corpo_que_nao_e_objeto_json_nao_derruba_o_pedido():
     assert pedido.status == 200
 
 
-# ------------------------------------------------------------------ Last.fm
+# ------------------------------------------------------------------ gêneros (MusicBrainz)
+
+def _resposta_mb(*tags):
+    return {"artists": [{"name": "Banda", "score": 100, "tags": [{"name": t, "count": 5 - i} for i, t in enumerate(tags)]}]}
+
 
 def test_falha_ao_resolver_genero_nao_entra_no_cache(monkeypatch):
-    monkeypatch.setattr(lastfm_mod, "_cache_generos", {})
-    monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", None)
-    provedor = lastfm_mod.ProvedorLastfm()
-    respostas = [ProvedorIndisponivel("limite"), {"toptags": {"tag": [{"name": "Rock"}]}}]
+    respostas = [ProvedorIndisponivel("limite"), _resposta_mb("Rock")]
 
-    def _get_falso(method, **params):
+    def _mb_falso(caminho, **params):
         resposta = respostas.pop(0)
         if isinstance(resposta, Exception):
             raise resposta
         return resposta
-    monkeypatch.setattr(provedor, "_get", _get_falso)
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", _mb_falso)
+    provedor = deezer_mod.ProvedorDeezer()
 
     assert provedor.resolver_generos(["Banda"]) == {"banda": []}
     assert provedor.resolver_generos(["Banda"]) == {"banda": ["rock"]}
@@ -270,28 +272,35 @@ def test_falha_ao_resolver_genero_nao_entra_no_cache(monkeypatch):
 
 def test_falha_usa_genero_vencido_do_cache(monkeypatch):
     vencido = 0.0  # gravado em 1970: bem depois do TTL
-    monkeypatch.setattr(lastfm_mod, "_cache_generos", {"banda": (["rock"], vencido)})
-    monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", lastfm_mod.ARQUIVO_CACHE_GENEROS)
-    provedor = lastfm_mod.ProvedorLastfm()
+    monkeypatch.setattr(deezer_mod, "_cache_generos", {"banda": (["rock"], vencido)})
+    monkeypatch.setattr(deezer_mod, "_cache_generos_carregado_de", deezer_mod.ARQUIVO_CACHE_GENEROS)
 
-    def _pro_exigido(method, **params):
-        raise ProvedorIndisponivel("Pro Required")
-    monkeypatch.setattr(provedor, "_get", _pro_exigido)
-    assert provedor.resolver_generos(["Banda"]) == {"banda": ["rock"]}
+    def _fora_do_ar(caminho, **params):
+        raise ProvedorIndisponivel("fora do ar")
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", _fora_do_ar)
+    assert deezer_mod.ProvedorDeezer().resolver_generos(["Banda"]) == {"banda": ["rock"]}
 
 
 def test_cache_de_generos_sobrevive_ao_reinicio(monkeypatch):
-    monkeypatch.setattr(lastfm_mod, "_cache_generos", {})
-    monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", None)
-    provedor = lastfm_mod.ProvedorLastfm()
-    monkeypatch.setattr(provedor, "_get", lambda method, **params: {"toptags": {"tag": [{"name": "Rock"}]}})
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", lambda caminho, **params: _resposta_mb("Rock"))
+    provedor = deezer_mod.ProvedorDeezer()
     provedor.resolver_generos(["Banda"])
 
     # "Reinício": memória vazia, arquivo em disco continua.
-    monkeypatch.setattr(lastfm_mod, "_cache_generos", {})
-    monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", None)
+    monkeypatch.setattr(deezer_mod, "_cache_generos", {})
+    monkeypatch.setattr(deezer_mod, "_cache_generos_carregado_de", None)
 
-    def _sem_rede(method, **params):
-        raise AssertionError("não deveria chamar o Last.fm")
-    monkeypatch.setattr(provedor, "_get", _sem_rede)
+    def _sem_rede(caminho, **params):
+        raise AssertionError("não deveria chamar o MusicBrainz")
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", _sem_rede)
     assert provedor.resolver_generos(["Banda"]) == {"banda": ["rock"]}
+
+
+def test_cache_do_lastfm_serve_de_ponto_de_partida(monkeypatch):
+    import time
+    armazenamento.salvar(deezer_mod.ARQUIVO_CACHE_GENEROS_LEGADO, {"staind": [["post-grunge"], time.time()]})
+
+    def _sem_rede(caminho, **params):
+        raise AssertionError("não deveria chamar o MusicBrainz")
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", _sem_rede)
+    assert deezer_mod.ProvedorDeezer().resolver_generos(["Staind"]) == {"staind": ["post-grunge"]}

@@ -4,6 +4,18 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-06
+
+### Alterado
+
+- **Last.fm trocado por Deezer, MusicBrainz e ListenBrainz** - desde 2026-12 o Last.fm recusava a chave grátis em toda chamada (erro 33, "Pro Required"), o que parava Radar, Em alta, busca, `/faixa/info` e gênero de artista novo. O novo `echo/providers/deezer.py` não usa chave: Deezer para busca, top do artista, artistas parecidos, chart global (playlist "Top Mundo") e álbum com duração; MusicBrainz para gênero do artista; ListenBrainz para faixas por gênero. Popularidade vem do `rank` do Deezer, e a versão oficial de um nightcore/AMV exige popularidade 15 ou mais (`versoes.py`). Validado ao vivo: busca, top, parecidos, faixas por gênero, chart, álbum e duração, gêneros e versão oficial (AMV de "Black Betty" virou Ram Jam).
+- Cache de gênero em `data/cache_generos.json` (90 dias), começando pelo cache antigo do Last.fm. Cada busca ou chart resolve no máximo 5 gêneros novos (o MusicBrainz aceita 1 pedido por segundo); `/generos` resolve até 50.
+- Faixas trazem `url` (link do Deezer) no lugar de `url_lastfm`, e também `album` e `duracao`.
+
+### Removido
+
+- `echo/providers/lastfm.py` e as variáveis `LASTFM_API_KEY` e `LASTFM_USERNAME`. A importação do histórico real de escuta fica indisponível (pendência no `docs/TODO.md`).
+
 ## [0.6.1] - 2026-12-06
 
 ### Corrigido

@@ -281,7 +281,7 @@ def _sementes_das_aprovadas(discord_user_id):
 
 
 def _artistas_para_buscar(provedor, sementes):
-    """Para cada artista curtido, primeiro os PARECIDOS com ele (Last.fm
+    """Para cada artista curtido, primeiro os PARECIDOS com ele (Deezer
     `artist.getsimilar`), depois ele mesmo. Achado real (2026-10-06): buscar
     só as top faixas dos artistas curtidos dava "600 analisadas, 600
     descartadas, 0 adicionadas" - todas já votadas - e o Caos secava."""
@@ -295,11 +295,11 @@ def _artistas_para_buscar(provedor, sementes):
 
 
 def _id_dedup_descoberta(candidato):
-    """ID da plataforma quando o provedor der um (Last.fm: `url_lastfm`,
+    """ID da plataforma quando o provedor der um (`url` da faixa no Deezer,
     único por faixa) - fallback pra título normalizado + artista quando não
     tiver (pedido explícito do usuário: "Deduplicar por ID da plataforma e,
     como fallback, por título normalizado + artista")."""
-    return candidato.get("url_lastfm") or _id_candidato(candidato)
+    return candidato.get("url") or _id_candidato(candidato)
 
 
 def _readicionar_oficiais(discord_user_id, provedor, derivadas, votadas):

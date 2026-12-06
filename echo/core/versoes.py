@@ -4,7 +4,7 @@
 oficiais em vez desses nightcore e amv? [...] A black betty msm eu curto, mas
 tem de ser a certa").
 
-No Last.fm, o canal do YouTube que subiu o nightcore/AMV vira o "artista"
+No catálogo do Last.fm (provedor até a 0.6.1), o canal do YouTube que subiu o nightcore/AMV vira o "artista"
 ("BLEACH AMV", "PluggedToNightcore"). Cada canal conta como um artista
 diferente, então descurtir um não mudava nada nos outros, e a regra das 5
 chances (`artistas.py`) ainda trazia mais 5 faixas do canal descurtido.
@@ -34,9 +34,10 @@ _PALAVRAS_RUIDO = re.compile(
     re.IGNORECASE,
 )
 
-# Abaixo disso o resultado da busca costuma ser outro upload de canal, não a
-# música (ex.: "Naruto - Itachi VS. Sasuke", 110 ouvintes).
-MINIMO_OUVINTES_OFICIAL = 1000
+# Popularidade (rank do Deezer / 10 mil) abaixo disso costuma ser upload
+# solto, não a música: "Itachi vs. Sasuke" de canais fica entre 2 e 10, as
+# faixas oficiais medidas passam de 20 (2026-12-06).
+MINIMO_POPULARIDADE_OFICIAL = 15
 
 
 def eh_derivada(artista, titulo=""):
@@ -83,9 +84,9 @@ def _corresponde(resultado, consulta):
     return f" {titulo} " in consulta and f" {artista} " in consulta
 
 
-def _ouvintes(resultado):
+def _popularidade(resultado):
     try:
-        return int(resultado.get("ouvintes") or 0)
+        return int(resultado.get("popularidade") or 0)
     except (TypeError, ValueError):
         return 0
 
@@ -100,14 +101,14 @@ def _melhor_resultado(provedor, consulta):
     for resultado in resultados:
         if eh_derivada(resultado["artista"], resultado["titulo"]):
             continue
-        if _ouvintes(resultado) >= MINIMO_OUVINTES_OFICIAL and _corresponde(resultado, consulta):
+        if _popularidade(resultado) >= MINIMO_POPULARIDADE_OFICIAL and _corresponde(resultado, consulta):
             return resultado
     return None
 
 
 def buscar_oficial(provedor, artista, titulo):
     """Primeiro resultado do provedor que não seja derivado, com o mesmo
-    título e ouvintes suficientes. Tenta antes com cada pista de artista do
+    título e popularidade suficiente. Tenta antes com cada pista de artista do
     título, porque título curto sozinho ("Hero") cai no artista mais ouvido
     com esse nome. `None` se não achar."""
     consulta = titulo_limpo(titulo, artista)
@@ -156,6 +157,6 @@ def oficializar(provedor, candidatos, discord_user_id=None):
             "artista": oficial["artista"],
             "generos": oficial.get("generos") or candidato.get("generos", []),
             "popularidade": oficial.get("popularidade", candidato.get("popularidade")),
-            "url_lastfm": oficial.get("url_lastfm"),
+            "url": oficial.get("url"),
         })
     return resultado

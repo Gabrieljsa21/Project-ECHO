@@ -3,8 +3,8 @@
 (`core/recomendador.py`, `core/radar.py`) nunca fala com uma API de streaming
 diretamente, só com essa interface. Trocar de provedor não deve exigir mudança no
 ranking/Radar (princípio 7 da seção 31) - prova real disso: a implementação de
-referência trocou de Spotify pra Last.fm em 2026-08-25 (ver `lastfm.py` e
-`docs/ARQUITETURA.md`) sem tocar em nenhum módulo de `core/`."""
+referência trocou de Spotify pra Last.fm em 2026-08-25 e de Last.fm pra Deezer
+em 2026-12-06 (ver `deezer.py` e `docs/ARQUITETURA.md`)."""
 
 
 class ProvedorIndisponivel(Exception):
@@ -69,8 +69,8 @@ class ProvedorMusical:
 
 
 def obter_provedor():
-    """Único provedor implementado na Fase 1 (Last.fm, sem OAuth de usuário - só
-    chave de API grátis). Import tardio pra evitar ciclo (lastfm.py importa
-    `ProvedorMusical`/`ProvedorIndisponivel` deste módulo)."""
-    from echo.providers.lastfm import ProvedorLastfm
-    return ProvedorLastfm()
+    """Deezer + MusicBrainz + ListenBrainz, sem chave (0.7.0; antes Last.fm,
+    que passou a exigir assinatura Pro). Import tardio pra evitar ciclo
+    (deezer.py importa `ProvedorMusical`/`ProvedorIndisponivel` daqui)."""
+    from echo.providers.deezer import ProvedorDeezer
+    return ProvedorDeezer()
