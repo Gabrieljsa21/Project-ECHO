@@ -4,6 +4,12 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
+### Adicionado
+
+- **Rota `GET /generos?artistas=A|B`** - devolve as tags de gênero do Last.fm de vários artistas de uma vez, pelo mesmo cache de gênero do Radar (até 50 artistas por chamada). O SIREN usa no slide de gênero da Retrospectiva. Ver `docs/ARQUITETURA.md`.
+
 ## [0.5.1] - 2026-12-05
 
 ### Alterado

@@ -231,6 +231,18 @@ def test_provedor_indisponivel_sem_tratamento_da_rota_vira_503(monkeypatch):
     assert pedido.json()["erro"] == "sem chave"
 
 
+def test_generos_de_varios_artistas(monkeypatch):
+    class _Provedor:
+        def resolver_generos(self, nomes):
+            return {n.lower(): ["rock"] for n in nomes}
+    monkeypatch.setattr(api_bridge, "obter_provedor", lambda: _Provedor())
+
+    pedido = _PedidoFalso("GET", "/generos?artistas=Ira%21%7CStaind%7C")
+    pedido.do_GET()
+    assert pedido.status == 200
+    assert pedido.json() == {"generos": {"ira!": ["rock"], "staind": ["rock"]}}
+
+
 def test_corpo_que_nao_e_objeto_json_nao_derruba_o_pedido():
     pedido = _PedidoFalso("POST", "/perfil/discovery_level", [1, 2, 3])
     pedido.do_POST()
