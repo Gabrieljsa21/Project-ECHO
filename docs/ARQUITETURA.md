@@ -602,3 +602,13 @@ a tag sob demanda continua disponível independente desse toggle, gatilhada só
 por `echo_client.esta_configurado()`.
 
 Desde 2026-12-04, as tags `<QUE_MUSICA>` e `<CURTIR_MUSICA>` usam `POST /identificar` e `POST /radar/feedback_ao_vivo` (ver "Que música é essa?" acima).
+
+## Por que o ECHO não é um player (plano do player leve, descartado)
+
+Um plano antigo previa transformar o ECHO em player próprio: fila e estado autoritativos dentro dele, MPV como mecanismo de áudio, SQLite no lugar dos JSONs, resolvedor de fontes e um desktop Tauri. Nenhuma fase desse plano foi implementada no ECHO, e o arquivo `PLANO_ECHO_PLAYER_LEVE.md` saiu do repositório.
+
+A decisão que ficou: o ECHO continua sendo só inteligência musical, e o player é o Project SIREN, outro repositório. O SIREN tem fila, biblioteca, favoritos, playlists, MPV e o resolvedor, e usa o ECHO por HTTP como camada opcional. A separação evita que o ECHO cresça com interface e áudio, mantém o processo dele leve e deixa o ERIS fora de qualquer infraestrutura de reprodução comum. Os princípios do plano que seguem valendo: nada de Electron, nada de polling rápido nem efeitos permanentes, e nenhum código GPL ou AGPL copiado de projetos estudados.
+
+## Logs
+
+`echo/registro.py` (cópia do modelo da CLIO, 0.5.1) grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, um arquivo por dia, 30 dias de retenção e limpeza ao iniciar. Linha no formato `AAAA-MM-DD hh:mm:ss,mmm NÍVEL módulo: mensagem`, com traceback completo nos erros. `print`, stderr e exceções não tratadas também vão para o log, porque o ECHO roda com `pythonw`. Só `echo/main.py` chama `registro.configurar("ECHO")`. Antes da 0.5.1, `echo/runtime_log.py` espelhava stdout e stderr em `logs/` dentro do repositório, sem limpeza.

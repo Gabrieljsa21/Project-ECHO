@@ -66,13 +66,17 @@ pytest
 
 O ECHO também pode ser consultado diretamente pela API local.
 
+## Logs
+
+O ECHO grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, um arquivo por dia, com 30 dias de retenção (`echo/registro.py`). Logs de versões anteriores ficam em `logs/` dentro do repositório.
+
 ## Documentação
 
 - [Arquitetura](docs/ARQUITETURA.md)
-- [Plano do player leve](docs/PLANO_ECHO_PLAYER_LEVE.md)
+- [Funcionalidades](docs/FUNCIONALIDADES.md)
 - [Pendências](docs/TODO.md)
 - [Histórico de versões](CHANGELOG.md)
-- [Padrão de documentação](docs/PADRAO_DOCUMENTACAO.md)
+- [Padrão dos projetos do ecossistema](../Project-GAIA/docs/PADRAO_PROJETOS.md)
 
 ## Situação atual
 

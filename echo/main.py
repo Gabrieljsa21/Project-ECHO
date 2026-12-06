@@ -9,7 +9,7 @@ import sys
 
 from dotenv import load_dotenv
 
-from echo import runtime_log
+from echo import registro
 
 PASTA_PROJETO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -51,7 +51,7 @@ def _compactar_historico():
 
 
 def main():
-    runtime_log.ativar(PASTA_PROJETO)
+    registro.configurar("ECHO")
     _garantir_instancia_unica()
     os.makedirs("data", exist_ok=True)
     _compactar_historico()

@@ -4,6 +4,16 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.5.1] - 2026-12-05
+
+### Alterado
+
+- **Log no padrão do ecossistema** - o ECHO gravava `print` e stderr em `logs/AAAA-MM-DD.log`, dentro do repositório, sem limpeza de arquivos antigos (`echo/runtime_log.py`). Agora `echo/registro.py` (cópia do modelo da CLIO) grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, com 30 dias de retenção, nível e módulo em cada linha, traceback completo e exceções não tratadas. A configuração é feita só em `echo/main.py`. Os logs antigos de `logs/` não foram movidos.
+
+### Removido
+
+- `echo/runtime_log.py`, substituído por `echo/registro.py`.
+
 ## [0.5.0] - 2026-12-04
 
 ### Adicionado
