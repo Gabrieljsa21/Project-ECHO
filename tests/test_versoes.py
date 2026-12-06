@@ -11,18 +11,18 @@ USUARIO = "111111"
 
 BUSCA = {
     "black betty": [
-        {"titulo": "black betty", "artista": "Black Lagoon AMV", "ouvintes": "40"},
-        {"titulo": "Black Betty", "artista": "Ram Jam", "ouvintes": "840539"},
+        {"titulo": "black betty", "artista": "Black Lagoon AMV", "popularidade": 1},
+        {"titulo": "Black Betty", "artista": "Ram Jam", "popularidade": 84},
     ],
     "move thousand foot krutch": [
-        {"titulo": "Courtesy Call", "artista": "Thousand Foot Krutch", "ouvintes": "352878"},
-        {"titulo": "Move", "artista": "Thousand Foot Krutch", "ouvintes": "229765"},
+        {"titulo": "Courtesy Call", "artista": "Thousand Foot Krutch", "popularidade": 35},
+        {"titulo": "Move", "artista": "Thousand Foot Krutch", "popularidade": 23},
     ],
     "itachi vs. sasuke": [
-        {"titulo": "Itachi VS. Sasuke", "artista": "Naruto", "ouvintes": "110"},
+        {"titulo": "Itachi VS. Sasuke", "artista": "Naruto", "popularidade": 2},
     ],
     "random road trip": [
-        {"titulo": "Road Trip", "artista": "NCT 127", "ouvintes": "56930"},
+        {"titulo": "Road Trip", "artista": "NCT 127", "popularidade": 20},
     ],
 }
 
@@ -164,8 +164,8 @@ def test_reabastecimento_troca_derivadas_que_ja_estavam_no_pool(monkeypatch):
 
 
 def test_pista_entre_colchetes_desempata_o_artista():
-    BUSCA["hero pegboard nerds"] = [{"titulo": "Hero", "artista": "Pegboard Nerds", "ouvintes": "90000"}]
-    BUSCA["hero"] = [{"titulo": "Hero", "artista": "Skillet", "ouvintes": "900000"}]
+    BUSCA["hero pegboard nerds"] = [{"titulo": "Hero", "artista": "Pegboard Nerds", "popularidade": 30}]
+    BUSCA["hero"] = [{"titulo": "Hero", "artista": "Skillet", "popularidade": 90}]
     oficial = versoes_mod.buscar_oficial(
         _ProvedorFalso(), "CLuBLioNx", "Nightstyle - Hero (Da Tweekaz 'Guitar Hero' Mix) [Pegboard Nerds]",
     )

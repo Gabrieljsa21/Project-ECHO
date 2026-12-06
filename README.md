@@ -9,7 +9,6 @@ Serviço de recomendação musical que mantém um perfil de gosto, prepara o Rad
 ## Recursos principais
 
 - perfil musical separado por pessoa;
-- importação opcional do histórico do Last.fm;
 - Radar Musical semanal;
 - recomendações com base em artistas, gêneros e avaliações;
 - controle de repetição por histórico e por sessão;
@@ -32,7 +31,7 @@ O cabelo e o círculo criam um fluxo que retorna sobre si mesmo. A figura repres
 ## Requisitos
 
 - Python 3.11 ou mais recente;
-- chave gratuita do Last.fm para buscar músicas e lançamentos;
+- acesso à internet: Deezer, MusicBrainz e ListenBrainz, sem chave;
 - Windows, para a identificação de música (grava o som do PC por loopback WASAPI, sem precisar da Mixagem estéreo).
 
 ## Instalação e uso
@@ -44,7 +43,7 @@ Copy-Item .env.example .env
 python -m echo.main
 ```
 
-Preencha `LASTFM_API_KEY` no `.env`. Sem a chave, o serviço abre e informa que o provedor está desativado, mas o Radar fica vazio. A API local usa a porta `8774`.
+Não precisa de chave: as fontes de música (Deezer, MusicBrainz e ListenBrainz) são abertas. Sem internet, o Radar vem vazio, e o ECHO nunca inventa faixa para preencher. A API local usa a porta `8774`.
 
 Para rodar sem terminal visível, use `iniciar_echo_oculto.vbs`.
 

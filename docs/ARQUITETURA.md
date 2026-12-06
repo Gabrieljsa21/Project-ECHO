@@ -104,6 +104,39 @@ Métodos: `buscar_faixa`, `obter_faixas_do_artista`, `obter_faixas_por_tag`,
 `obter_top_faixas_usuario`, `obter_top_artistas_usuario`, `criar_playlist`,
 `adicionar_faixa_playlist`, `tocar_faixa`.
 
+### Deezer, MusicBrainz e ListenBrainz no lugar do Last.fm (0.7.0, 2026-12-06)
+
+Em 2026-12 o Last.fm passou a responder `403`, erro 33 ("Pro Required"), a toda
+chamada com a chave grátis do ECHO, inclusive o chart. Radar, Em alta, busca,
+`/faixa/info` e gênero de artista novo pararam. `ProvedorDeezer`
+(`providers/deezer.py`) junta três fontes abertas, nenhuma com chave:
+
+| Uso | Fonte | Chamada |
+|---|---|---|
+| Busca e versão oficial | Deezer | `/search` |
+| Top faixas do artista | Deezer | `/search/artist` + `/artist/{id}/top` |
+| Artistas parecidos (pool) | Deezer | `/artist/{id}/related` |
+| Chart global (`obter_lancamentos_novos`) | Deezer | playlist "Top Mundo" (`3155776842`) |
+| Álbum e duração (`/faixa/info`) | Deezer | `/search` com `artist:"" track:""` |
+| Gênero do artista | MusicBrainz | `/artist?query=` (tags filtradas pela lista oficial de gêneros, `/genre/all`) |
+| Faixas por gênero | ListenBrainz | `/lb-radio/tags` + `/metadata/recording/` |
+
+- Popularidade: `rank` do Deezer dividido por 10 mil (0 a 100). O chart global
+  fica perto de 99; faixas oficiais medidas passam de 20 e uploads soltos ficam
+  entre 2 e 10, por isso `versoes.MINIMO_POPULARIDADE_OFICIAL = 15`.
+- Ritmo: o MusicBrainz aceita 1 pedido por segundo e o Deezer 50 a cada 5 s;
+  `_Ritmo` espaça os pedidos entre threads. Para a busca e o chart não travarem,
+  cada chamada resolve no máximo 5 gêneros novos; os outros voltam vazios e
+  entram nas chamadas seguintes. `/generos` (SIREN) resolve até 50.
+- Cache de gênero em `data/cache_generos.json`, 90 dias, com o gênero antigo
+  valendo quando a chamada falha; o `cache_generos_lastfm.json` antigo é lido
+  como ponto de partida (as tags do Last.fm e do MusicBrainz têm o mesmo estilo).
+- Identificador da faixa: `url` (link do Deezer, ou do MusicBrainz nas faixas
+  por gênero), no lugar de `url_lastfm`.
+- Sem histórico de escuta do usuário: `obter_top_*_usuario` e
+  `obter_reproduzidas_recentemente` levantam `ProvedorIndisponivel`. O cadastro
+  em lote de artistas continua.
+
 ### Bug real: `obter_faixas_por_tag` sempre devolveu lista vazia (2026-08-26)
 
 Investigando "usei /caos... ela tocou apenas 1 musica, n mandou mais"
@@ -121,7 +154,7 @@ raiz de (2): `tag.gettoptracks` devolve a lista dentro de `{"tracks":
 usa um wrapper próprio, apesar do nome parecido). Bug existia desde que
 o método foi escrito - afetava TODA sugestão "por gênero" (descoberta/
 exploração) do Radar semanal E da continuação ao vivo, não só esse caso.
-Corrigido (`echo/providers/lastfm.py`), teste novo trava a chave certa.
+Corrigido no `lastfm.py` (removido na 0.7.0), teste novo travava a chave certa.
 
 ### Por que Last.fm (não Spotify) - decisão de 2026-08-25
 
@@ -157,7 +190,7 @@ metadado/scrobbling - encaixa melhor que o Spotify já encaixava:
 Pedido do usuário: "ela consegue absorver minhas playlist do spotfy p saber
 meus gostos?" - resolvido com 2 caminhos, sem precisar de OAuth do Spotify:
 
-1. **`LASTFM_USERNAME` vinculado** (opcional, `.env`) - se o usuário já usa
+1. **`LASTFM_USERNAME` vinculado** (indisponível desde a 0.7.0, ver acima) - se o usuário já usa
    scrobbling (Spotify -> Last.fm), `obter_top_artistas_usuario`/
    `obter_top_faixas_usuario`/`obter_reproduzidas_recentemente` usam
    `user.gettopartists`/`user.gettoptracks`/`user.getrecenttracks` pra ler o
@@ -205,8 +238,8 @@ formato do parâmetro importa.
   "curtidas", "descurtidas", "populares": [{"titulo", "artista",
   "popularidade"}]}` (`artistas.detalhes`). Tela do artista do SIREN.
 - `GET /faixa/info?artista=&titulo=` (novo, 2026-09-26, sem
-  `discord_user_id`) - `{"album", "duracao"}` (segundos) pelo Last.fm
-  `track.getInfo`, cache de 30 dias por faixa em memória do módulo, 2ª
+  `discord_user_id`) - `{"album", "duracao"}` (segundos) pelo Deezer (antes Last.fm
+  `track.getInfo`), cache de 30 dias por faixa em memória do módulo, 2ª
   tentativa com título limpo. Colunas "Álbum"/"Duração" do SIREN.
 - `GET /generos?artistas=A|B|C` (0.6.0, sem `discord_user_id`) -
   `{"generos": {nome em minúsculas: [tags]}}` pelo `resolver_generos` do

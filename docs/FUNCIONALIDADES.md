@@ -7,13 +7,13 @@ Estado atual, conferido no código. O histórico de mudanças fica no `CHANGELOG
 - Um perfil por pessoa, identificado pelo `discord_user_id`: artistas e gêneros favoritos, artistas rejeitados, peso por gênero e nível de descoberta (de 0.0, conservador, a 1.0, explorador).
 - O nível de descoberta muda de verdade o ranking: em 0.0 o peso de descoberta e exploração zera, em 1.0 o peso de descoberta e exploração dobra.
 - Cadastro de artista favorito, artista rejeitado, peso de gênero e nível de descoberta por rota própria.
-- Importação do histórico real de escuta pelo Last.fm (exige `LASTFM_USERNAME`) e cadastro em lote de artistas, que o ECHO resolve em gêneros sozinho.
+- Cadastro em lote de artistas, que o ECHO resolve em gêneros sozinho. A importação do histórico do Last.fm está indisponível desde a 0.7.0.
 
 ## Radar Musical
 
 - Edição semanal de 10 músicas: 5 de compatibilidade, 3 de relevância, 2 de descoberta e 1 de exploração, com no máximo uma faixa por artista.
 - A GAIA decide quando gerar. A rota devolve o Radar do dia, ou gera um novo com `forcar=1`.
-- Sem chave do Last.fm, o Radar vem vazio, e o ECHO nunca inventa faixa para preencher.
+- Sem internet, o Radar vem vazio, e o ECHO nunca inventa faixa para preencher.
 - Histórico das recomendações recentes, para não repetir faixa antes de 90 dias.
 
 ## Caos e continuação ao vivo
@@ -54,4 +54,4 @@ A rota `POST /identificar` grava 10 segundos do som do PC por loopback WASAPI, e
 
 ## Configuração
 
-`.env`, todas opcionais: `LASTFM_API_KEY` (busca, lançamentos e gêneros) e `LASTFM_USERNAME` (histórico real de escuta). `GET /status` informa se o provedor e o usuário estão configurados.
+Nenhuma chave: músicas, chart e álbuns vêm do Deezer, gêneros do MusicBrainz e faixas por gênero do ListenBrainz. `GET /status` continua respondendo `provedor_configurado`.
