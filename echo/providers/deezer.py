@@ -354,13 +354,23 @@ class ProvedorDeezer(ProvedorMusical):
         return resolver_generos(nomes_artistas)
 
     def _buscar_info(self, artista, titulo):
-        resultados = _deezer("/search", q=f'artist:"{artista}" track:"{titulo}"', limit=5).get("data", [])
+        """Busca avançada primeiro; ela às vezes não acha faixa conhecida
+        ("Staind - Outside"), então tenta a busca livre, que exige também o
+        título batendo."""
         alvo = _normalizar(artista)
-        for faixa in resultados:
+        alvo_titulo = _normalizar(titulo)
+
+        def mesmo_artista(faixa):
             nome = _normalizar((faixa.get("artist") or {}).get("name"))
-            if nome and (nome == alvo or alvo in nome or nome in alvo):
-                return faixa
-        return None
+            return bool(nome) and (nome == alvo or alvo in nome or nome in alvo)
+
+        resultados = _deezer("/search", q=f'artist:"{artista}" track:"{titulo}"', limit=5).get("data", [])
+        faixa = next((f for f in resultados if mesmo_artista(f)), None)
+        if faixa is not None or not alvo_titulo:
+            return faixa
+        resultados = _deezer("/search", q=f"{artista} {titulo}", limit=10).get("data", [])
+        return next((f for f in resultados
+                     if mesmo_artista(f) and _normalizar(_limpar_titulo(f.get("title") or "")) == alvo_titulo), None)
 
     def obter_info_faixa(self, artista, titulo):
         """Álbum e duração (segundos) da faixa, com 2ª tentativa pelo título
