@@ -161,8 +161,10 @@ class ProvedorLastfm(ProvedorMusical):
             except ProvedorIndisponivel:
                 # Falha (rede, limite de requisições) não entra no cache
                 # (2026-11-09): antes o artista ficava "sem gênero" por 7
-                # dias por causa de um erro de um instante.
-                generos[chave] = []
+                # dias por causa de um erro de um instante. Com gênero
+                # antigo no cache, usa ele (0.6.1): desde 2026-12 o Last.fm
+                # recusa a chave sem assinatura Pro (erro 33).
+                generos[chave] = em_cache[0] if em_cache is not None else []
                 continue
             generos[chave] = lista_generos
             _cache_generos[chave] = (lista_generos, agora)

@@ -268,6 +268,18 @@ def test_falha_ao_resolver_genero_nao_entra_no_cache(monkeypatch):
     assert provedor.resolver_generos(["Banda"]) == {"banda": ["rock"]}
 
 
+def test_falha_usa_genero_vencido_do_cache(monkeypatch):
+    vencido = 0.0  # gravado em 1970: bem depois do TTL
+    monkeypatch.setattr(lastfm_mod, "_cache_generos", {"banda": (["rock"], vencido)})
+    monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", lastfm_mod.ARQUIVO_CACHE_GENEROS)
+    provedor = lastfm_mod.ProvedorLastfm()
+
+    def _pro_exigido(method, **params):
+        raise ProvedorIndisponivel("Pro Required")
+    monkeypatch.setattr(provedor, "_get", _pro_exigido)
+    assert provedor.resolver_generos(["Banda"]) == {"banda": ["rock"]}
+
+
 def test_cache_de_generos_sobrevive_ao_reinicio(monkeypatch):
     monkeypatch.setattr(lastfm_mod, "_cache_generos", {})
     monkeypatch.setattr(lastfm_mod, "_cache_generos_carregado_de", None)
