@@ -4,6 +4,12 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.6.1] - 2026-12-06
+
+### Corrigido
+
+- **Gênero de artista some quando o Last.fm falha** - com o cache vencido (7 dias) e a chamada recusada, o artista voltava sem gênero. Agora o gênero antigo do cache vale até a chamada voltar a funcionar. Desde 2026-12 o Last.fm recusa a chave sem assinatura Pro (erro 33), o que deixava vazia a rota `/generos` e o peso de gênero do Radar; a pendência está no `docs/TODO.md`.
+
 ## [0.6.0] - 2026-12-06
 
 ### Adicionado
