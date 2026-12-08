@@ -23,6 +23,7 @@ from datetime import date
 
 from echo.core import armazenamento
 from echo.core import artistas as artistas_mod
+from echo.core import contexto as contexto_mod
 from echo.core import historico as historico_mod
 from echo.core import recomendador as recomendador_mod
 from echo.core import perfil as perfil_mod
@@ -75,6 +76,11 @@ BOOST_GENERO_EM_COMUM = 0.15
 # `afinidade` gravada no pool é de quando a faixa entrou, então sem isso uma
 # curtida de agora só mudaria alguma coisa na próxima geração do pool.
 PESO_NOTA_ARTISTA = 0.25
+
+# Contexto (`contexto.py`, 0.10.0): gênero mais ouvido neste período do dia
+# sobe até +0.2; o que quase não toca nele desce até -0.2. Vale só no sorteio,
+# para a `afinidade` gravada no pool não carregar o horário em que foi gerada.
+PESO_CONTEXTO = 0.2
 
 
 def _id_candidato(candidato):
@@ -202,11 +208,13 @@ def consumir_proxima(discord_user_id, seed_artista=None, seed_generos=None, excl
     if not candidatos_validos:
         return None
 
+    ajustes_contexto = contexto_mod.ajustes(discord_user_id)
     candidatos_ordenados = sorted(
         candidatos_validos,
         key=lambda c: (
             c["afinidade"] + _boost_proximidade(c, seed_artista, seed_generos) - recomendador_mod._penalidade_diversidade_sessao(c, penalidades_sessao)
             + PESO_NOTA_ARTISTA * artistas_mod.nota_efetiva(discord_user_id, c["artista"], artistas, perfil)
+            + PESO_CONTEXTO * contexto_mod.ajuste_da_faixa(c, ajustes_contexto)
         ),
         reverse=True,
     )

@@ -23,6 +23,7 @@ Estado atual, conferido no código. O histórico de mudanças fica no `CHANGELOG
 - Sai de um pool pessoal pré-calculado de 100 a 300 faixas, sem rede no caminho entre uma faixa e a próxima.
 - A faixa tocada sem voto continua no pool. Faixa votada sai.
 - O sorteio é entre as cinco de maior afinidade, e a sessão desconta artista e gênero que já apareceram demais.
+- O sorteio também puxa para os gêneros que você costuma ouvir naquela hora (manhã, tarde, noite ou madrugada, em dia útil ou no fim de semana), aprendidos com as suas escutas.
 - Se o pool esgota, o ECHO reabastece em segundo plano e, como último recurso, busca uma faixa nova pela rede.
 
 ## Votos e notas
