@@ -4,6 +4,24 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-08
+
+### Adicionado
+
+- **Histórico real de escuta pelo ListenBrainz** - com `LISTENBRAINZ_USERNAME` no `.env`, `obter_top_artistas_usuario`, `obter_top_faixas_usuario` e `obter_reproduzidas_recentemente` voltam a funcionar (estavam indisponíveis desde a troca do Last.fm, na 0.7.0), e `/perfil/importar_historico` importa os artistas mais ouvidos com o gênero de cada um. São rotas públicas, sem chave. Conta sem estatística calculada ou usuário inexistente voltam como erro claro. `GET /status` passa a dizer `username_vinculado: true` quando há usuário.
+
+### Corrigido
+
+- **SIREN desistia do `/generos`** - com 50 artistas sem gênero em cache, a rota levava uns 55 s (MusicBrainz, 1 pedido por segundo), o SIREN cortava aos 30 s e o log ganhava um traceback de `ConnectionResetError` a cada vez (13 entre 04 e 07/12). Agora a rota responde em até 20 s com o que tem e resolve o resto em segundo plano, para a próxima chamada.
+- Cliente que fecha a conexão antes da resposta vira uma linha `INFO` no log, sem traceback.
+- A gravação do `.tmp` em `data/` tenta de novo quando o Windows recusa o arquivo (antivírus segurando a gravação anterior), como a troca de arquivos já fazia.
+
+### Alterado
+
+- **Log com nível certo** - os 28 `print` de `armazenamento`, `pool`, `continuacao`, `identificar`, `versoes`, `deezer`, `api_bridge` e `main` viraram `logging` com `INFO`, `WARNING` ou `ERROR`; antes todos chegavam como `INFO print:` e os erros como `WARNING stderr:`. `echo/registro.py` virou o componente `log v2` do ecossistema.
+- Comentários e docstrings que ainda citavam o Last.fm e o `providers/lastfm.py` (removido na 0.7.0) foram atualizados.
+- `logs/` saiu do `.gitignore`; a pasta antiga estava vazia e foi apagada.
+
 ## [0.7.1] - 2026-12-06
 
 ### Corrigido

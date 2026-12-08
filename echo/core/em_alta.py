@@ -4,7 +4,7 @@ mesmo quando não combinam perfeitamente com o perfil do usuário. Diferente do
 Radar Musical semanal (edição fechada, composição fixa entre categorias): Em
 Alta é consultado sob demanda e olha só popularidade atual, sem pesar
 compatibilidade - reaproveita a MESMA fonte que o Radar já usa pra
-"relevância" (`provedor.obter_lancamentos_novos`, ver `providers/lastfm.py`),
+"relevância" (`provedor.obter_lancamentos_novos`, chart global do Deezer em `providers/deezer.py`),
 só numa apresentação separada (docs/TODO.md, Fase 2 do ECHO_SPEC - pendência
 resolvida aqui).
 

@@ -14,11 +14,14 @@ tocando no PC e identifica a faixa pelo Shazam.
 
 Bibliotecas importadas só na hora do uso: o ECHO sobe e os testes rodam
 mesmo sem placa de som."""
+import logging
 import asyncio
 import io
 import threading
 import warnings
 import wave
+
+log = logging.getLogger(__name__)
 
 SEGUNDOS_PADRAO = 10
 SEGUNDOS_MAXIMO = 20
@@ -53,7 +56,7 @@ def _gravar_saidas(segundos):
         try:
             gravacoes[saida.name] = saida.record(samplerate=TAXA_AMOSTRAGEM, numframes=TAXA_AMOSTRAGEM * segundos)
         except Exception as erro:
-            print(f" [ECHO] Loopback de '{saida.name}' falhou: {erro}")
+            log.warning(f"Loopback de '{saida.name}' falhou: {erro}")
 
     threads = [threading.Thread(target=gravar, args=(s,), daemon=True) for s in saidas]
     for t in threads:
@@ -138,12 +141,12 @@ def identificar(segundos=SEGUNDOS_PADRAO, tentativas=TENTATIVAS):
         try:
             faixa = extrair_faixa(reconhecer(para_wav(mono)))
         except Exception as erro:
-            print(f" [ECHO] Shazam falhou: {erro}")
+            log.warning(f"Shazam falhou: {erro}")
             motivo = "erro_shazam"
             continue
         if faixa:
-            print(f" [ECHO] Música identificada ({saida}): {faixa['artista']} - {faixa['titulo']}")
+            log.info(f"Música identificada ({saida}): {faixa['artista']} - {faixa['titulo']}")
             return {"faixa": faixa, "motivo": None}
         motivo = "nao_reconhecida"
-    print(f" [ECHO] Música não identificada ({motivo}).")
+    log.info(f"Música não identificada ({motivo}).")
     return {"faixa": None, "motivo": motivo}

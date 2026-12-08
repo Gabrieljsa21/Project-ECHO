@@ -40,10 +40,12 @@ class ProvedorMusical:
     def obter_reproduzidas_recentemente(self, limite=20):
         raise NotImplementedError
 
-    def obter_top_faixas_usuario(self, limite=20):
+    def obter_top_faixas_usuario(self, limite=20, periodo="12month"):
         raise NotImplementedError
 
-    def obter_top_artistas_usuario(self, limite=20):
+    def obter_top_artistas_usuario(self, limite=20, periodo="12month"):
+        """`[{"nome", "rank", "generos"}]` do histórico real de escuta, mais
+        ouvido primeiro."""
         raise NotImplementedError
 
     def criar_playlist(self, nome, descricao=""):
@@ -60,11 +62,13 @@ class ProvedorMusical:
         o provedor não souber."""
         raise ProvedorIndisponivel("não implementado neste provedor")
 
-    def resolver_generos(self, nomes_artistas):
+    def resolver_generos(self, nomes_artistas, prazo=None, faltaram=None):
         """Devolve `{nome.lower(): [generos]}` pros artistas pedidos - usado pra
         cadastro em lote de artista favorito (`core.perfil.
         adicionar_artista_favorito` chamado por fora, ver `api_bridge.py`
-        `/perfil/importar_artistas`) sem a LLM precisar chutar gênero."""
+        `/perfil/importar_artistas`) sem a LLM precisar chutar gênero e pela
+        rota `/generos`. `prazo` (segundos) e `faltaram` (lista que recebe os
+        nomes que não couberam no prazo) são opcionais."""
         raise NotImplementedError
 
 

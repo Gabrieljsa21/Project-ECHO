@@ -9,7 +9,7 @@ ECHO_SPEC); aqui só o ranking determinístico e a persistência.
 pra GET, corpo pra POST) - Modo Música é social, cada pessoa tem o próprio
 perfil/pool/histórico."""
 import json
-import traceback
+import logging
 import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -25,8 +25,13 @@ from echo.core import versoes as versoes_mod
 from echo.core import identificar as identificar_mod
 from echo.providers import obter_provedor, ProvedorIndisponivel
 
+log = logging.getLogger(__name__)
+
 LOCAL_API_HOST = "127.0.0.1"
 LOCAL_API_PORT = 8774
+# `/generos` vai ao MusicBrainz a 1 pedido por segundo; o SIREN espera 30 s.
+# Passado o prazo, responde com o que já tem e resolve o resto em segundo plano.
+PRAZO_GENEROS_SEGUNDOS = 20
 
 
 def _ler_corpo_json(handler):
@@ -105,14 +110,17 @@ class _API(BaseHTTPRequestHandler):
     def _atender(self, rotear):
         """Nenhum pedido fica sem resposta (2026-11-09): falha do provedor
         não tratada pela rota vira 503 e qualquer outro erro vira 500 em
-        JSON, com o rastro no log. Antes a conexão caía sem corpo."""
+        JSON, com o rastro no log. Antes a conexão caía sem corpo. Cliente
+        que desiste antes da resposta (0.7.2) vira uma linha só no log."""
+        rota = f"{self.command} {self.path.partition('?')[0]}"
         try:
             rotear()
+        except ConnectionError:
+            log.info("Cliente fechou a conexão antes da resposta: %s", rota)
         except ProvedorIndisponivel as e:
             self._responder_json({"erro": str(e)}, status=503)
         except Exception as e:
-            print(f" [ECHO] Erro em {self.command} {self.path.partition('?')[0]}: {e}")
-            traceback.print_exc()
+            log.exception("Erro em %s: %s", rota, e)
             try:
                 self._responder_json({"erro": f"erro interno: {e}"}, status=500)
             except Exception:
@@ -164,9 +172,16 @@ class _API(BaseHTTPRequestHandler):
         elif caminho == "/generos":
             # Slide de gênero da Retrospectiva do SIREN (0.6.0): tags do
             # MusicBrainz de cada artista, com o cache de gênero do provedor.
+            # Quem passar do prazo volta com lista vazia e é resolvido em
+            # segundo plano para a próxima chamada (0.7.2).
             nomes = [n.strip() for n in (params.get("artistas") or [""])[0].split("|") if n.strip()]
             try:
-                self._responder_json({"generos": obter_provedor().resolver_generos(nomes) if nomes else {}})
+                faltaram = []
+                generos = obter_provedor().resolver_generos(nomes, prazo=PRAZO_GENEROS_SEGUNDOS, faltaram=faltaram) if nomes else {}
+                if faltaram:
+                    from echo.providers.deezer import resolver_generos_em_segundo_plano
+                    resolver_generos_em_segundo_plano(faltaram)
+                self._responder_json({"generos": generos})
             except ProvedorIndisponivel as e:
                 self._responder_json({"erro": str(e), "generos": {}}, status=503)
         elif caminho == "/perfil/voto":
@@ -332,7 +347,7 @@ class _API(BaseHTTPRequestHandler):
 
 class _Servidor(ThreadingHTTPServer):
     """Uma thread por pedido (2026-11-09). Com thread única, gerar o Radar
-    (dezenas de chamadas ao Last.fm) segurava os votos e o pedido de próxima
+    (dezenas de chamadas ao provedor) segurava os votos e o pedido de próxima
     faixa do SIREN até terminar. Os arquivos de `data/` são protegidos por
     `core/armazenamento.LOCK`."""
     daemon_threads = True

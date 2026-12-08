@@ -127,15 +127,19 @@ chamada com a chave grátis do ECHO, inclusive o chart. Radar, Em alta, busca,
 - Ritmo: o MusicBrainz aceita 1 pedido por segundo e o Deezer 50 a cada 5 s;
   `_Ritmo` espaça os pedidos entre threads. Para a busca e o chart não travarem,
   cada chamada resolve no máximo 5 gêneros novos; os outros voltam vazios e
-  entram nas chamadas seguintes. `/generos` (SIREN) resolve até 50.
+  entram nas chamadas seguintes. `/generos` (SIREN) resolve até 50, com prazo
+  de 20 s (`PRAZO_GENEROS_SEGUNDOS`, abaixo dos 30 s que o SIREN espera): o
+  que passar do prazo volta vazio e é resolvido numa thread de fundo
+  (`resolver_generos_em_segundo_plano`), para a próxima chamada achar no
+  cache (0.8.0). Antes, 50 artistas novos levavam uns 55 s, o SIREN desistia
+  e o log ganhava um traceback de `ConnectionResetError` por chamada.
 - Cache de gênero em `data/cache_generos.json`, 90 dias, com o gênero antigo
   valendo quando a chamada falha; o `cache_generos_lastfm.json` antigo é lido
   como ponto de partida (as tags do Last.fm e do MusicBrainz têm o mesmo estilo).
 - Identificador da faixa: `url` (link do Deezer, ou do MusicBrainz nas faixas
   por gênero), no lugar de `url_lastfm`.
-- Sem histórico de escuta do usuário: `obter_top_*_usuario` e
-  `obter_reproduzidas_recentemente` levantam `ProvedorIndisponivel`. O cadastro
-  em lote de artistas continua.
+- Histórico de escuta do usuário pelo ListenBrainz (0.8.0), ver "Histórico
+  real de escuta" abaixo. O cadastro em lote de artistas continua.
 
 ### Bug real: `obter_faixas_por_tag` sempre devolveu lista vazia (2026-08-26)
 
@@ -190,11 +194,16 @@ metadado/scrobbling - encaixa melhor que o Spotify já encaixava:
 Pedido do usuário: "ela consegue absorver minhas playlist do spotfy p saber
 meus gostos?" - resolvido com 2 caminhos, sem precisar de OAuth do Spotify:
 
-1. **`LASTFM_USERNAME` vinculado** (indisponível desde a 0.7.0, ver acima) - se o usuário já usa
-   scrobbling (Spotify -> Last.fm), `obter_top_artistas_usuario`/
-   `obter_top_faixas_usuario`/`obter_reproduzidas_recentemente` usam
-   `user.gettopartists`/`user.gettoptracks`/`user.getrecenttracks` pra ler o
-   histórico REAL de escuta - `core.perfil.importar_favoritos_do_historico`
+1. **`LISTENBRAINZ_USERNAME` no `.env`** (0.8.0; até a 0.6.1 era
+   `LASTFM_USERNAME`, que o Last.fm passou a recusar) - se o usuário manda as
+   escutas para o ListenBrainz (o Spotify se liga a ele nas configurações da
+   conta), `obter_top_artistas_usuario`/`obter_top_faixas_usuario`/
+   `obter_reproduzidas_recentemente` usam `/stats/user/<usuario>/artists`,
+   `/stats/user/<usuario>/recordings` e `/user/<usuario>/listens`, públicos e
+   sem chave. O período segue os nomes do Last.fm (`12month` vira `year`,
+   `3month` vira `quarter` etc.). Estatística ainda não calculada (204, conta
+   nova) e usuário inexistente (404) viram `ProvedorIndisponivel` com o
+   motivo. Lê o histórico REAL de escuta - `core.perfil.importar_favoritos_do_historico`
    pesa cada gênero pela POSIÇÃO no ranking real (mais tocado = mais peso),
    nunca diminui um peso já mais alto (não apaga ajuste fino feito por
    feedback manual). **Achado real ao testar**: conexão scrobbling pode
@@ -227,6 +236,7 @@ formato do parâmetro importa.
 
 - `GET /status` - `{"provedor_configurado": bool, "username_vinculado": bool}`
   (única rota que NÃO exige `discord_user_id` - não é específica de pessoa).
+  `username_vinculado` é verdadeiro quando há `LISTENBRAINZ_USERNAME` (0.8.0).
 - `GET /perfil` - perfil musical completo dessa pessoa.
 - `GET /perfil/aprovados` / `GET /perfil/desaprovados` (novo, 2026-08-26) -
   `{"aprovadas": [...]}`/`{"desaprovadas": [...]}`, lista curada por
@@ -244,7 +254,8 @@ formato do parâmetro importa.
 - `GET /generos?artistas=A|B|C` (0.6.0, sem `discord_user_id`) -
   `{"generos": {nome em minúsculas: [tags]}}` pelo `resolver_generos` do
   provedor (cache de gênero em disco, até 50 artistas por chamada). Slide de
-  gênero da Retrospectiva do SIREN.
+  gênero da Retrospectiva do SIREN. Responde em até uns 20 s: artista que não
+  coube no prazo volta com lista vazia e aparece numa chamada seguinte (0.8.0).
 - `GET /perfil/voto?titulo=&artista=` (novo, 2026-08-27) -
   `{"voto": "positivo"|"negativo"|null}` - se essa faixa já foi avaliada
   antes por essa pessoa (`historico.obter_voto`). Usado pelo ERIS pra
@@ -272,7 +283,8 @@ formato do parâmetro importa.
   (frequência deve ser baixa, seção 9). Só dados locais, nunca chama o
   provedor - não pode dar 503.
 - `POST /perfil/importar_historico` `{"limite"}` - seed do perfil a partir do
-  histórico real de escuta (`LASTFM_USERNAME` obrigatório). 503 se não vinculado.
+  histórico real de escuta (`LISTENBRAINZ_USERNAME` obrigatório). 503 com o
+  motivo se não houver usuário ou o ListenBrainz ainda não tiver estatística.
 - `POST /perfil/importar_artistas` `{"nomes": [...]}` - cadastro em lote de
   artistas favoritos (gênero resolvido automaticamente por artista).
 - `POST /radar/feedback` `{"track_id", "feedback", "genero"}` - `feedback` é

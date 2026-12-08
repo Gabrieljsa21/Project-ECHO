@@ -3,6 +3,7 @@
 musical, ranking determinístico, Radar Musical semanal). Processo próprio, sem loop de
 manutenção (mesmo padrão do HESTIA): quem decide QUANDO gerar o Radar é a GAIA (via
 Agendador Diário ou comando do usuário) - o ECHO só responde HTTP quando perguntado."""
+import logging
 import os
 import socket
 import sys
@@ -20,6 +21,8 @@ load_dotenv(os.path.join(PASTA_PROJETO, ".env"), override=True)
 
 from echo.api_bridge import iniciar_servidor_api  # noqa: E402
 
+log = logging.getLogger(__name__)
+
 PORTA_INSTANCIA_UNICA = 8775
 
 _socket_instancia_unica = None
@@ -31,8 +34,8 @@ def _garantir_instancia_unica():
     try:
         _socket_instancia_unica.bind(("127.0.0.1", PORTA_INSTANCIA_UNICA))
     except OSError:
-        print(
-            " [SISTEMA] Já existe uma instância do ECHO rodando "
+        log.error(
+            "Já existe uma instância do ECHO rodando "
             f"(porta {PORTA_INSTANCIA_UNICA} ocupada) - encerrando esta pra não rodar em duplicidade."
         )
         sys.exit(1)
@@ -45,9 +48,9 @@ def _compactar_historico():
         from echo.core import historico
         removidas = historico.compactar()
         if removidas:
-            print(f" [SISTEMA] Histórico compactado: {removidas} repetições sem voto unidas (cópia do arquivo anterior em data/).")
+            log.info(f"Histórico compactado: {removidas} repetições sem voto unidas (cópia do arquivo anterior em data/).")
     except Exception as e:
-        print(f" [SISTEMA] Compactação do histórico pulada: {e}")
+        log.warning(f"Compactação do histórico pulada: {e}")
 
 
 def main():
@@ -56,7 +59,7 @@ def main():
     os.makedirs("data", exist_ok=True)
     _compactar_historico()
 
-    print(" [SISTEMA] ECHO pronto - ponte HTTP na porta 8774 (sem loop próprio, GAIA decide quando gerar o Radar).")
+    log.info("ECHO pronto - ponte HTTP na porta 8774 (sem loop próprio, GAIA decide quando gerar o Radar).")
     iniciar_servidor_api()  # bloqueia a thread principal
 
 

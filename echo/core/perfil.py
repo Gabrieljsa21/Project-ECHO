@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """Perfil musical persistente do Modo DJ (seção 4 do ECHO_SPEC) - artistas/gêneros
 favoritos e rejeitados, nível de descoberta. Cadastro manual (Fase 1) OU importado
-do histórico real de escuta via Last.fm/scrobbling (Fase 2 antecipada, ver
-`importar_favoritos_do_historico` - precisa de `LASTFM_USERNAME` vinculado).
+do histórico real de escuta via ListenBrainz (Fase 2 antecipada, ver
+`importar_favoritos_do_historico` - precisa de `LISTENBRAINZ_USERNAME` no `.env`).
 
 🔥 Por pessoa (2026-08-26, pedido do usuário: "Tornar todo histórico, pool,
 aprovadas, desaprovadas e feedback do ECHO vinculados ao discord_user_id") -
@@ -114,7 +114,7 @@ def definir_discovery_level(discord_user_id, valor):
 @armazenamento.com_trava
 def importar_favoritos_do_historico(discord_user_id, artistas_ranqueados):
     """Seed do perfil a partir do histórico REAL de escuta (`provedor.
-    obter_top_artistas_usuario`, requer `LASTFM_USERNAME`) - `artistas_ranqueados`:
+    obter_top_artistas_usuario`, requer `LISTENBRAINZ_USERNAME`) - `artistas_ranqueados`:
     lista de `{"nome", "rank", "generos"}`, mais tocado primeiro. Peso de gênero
     proporcional à posição no ranking (mais tocado = mais peso) - nunca DIMINUI um
     peso que já esteja mais alto que o calculado aqui, pra uma importação em lote

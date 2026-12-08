@@ -14,7 +14,7 @@ esperar a próxima geração do pool.
 
 Regra das 5 chances: um 👎 num artista SEM nenhuma curtida (e que não é
 favorito cadastrado) coloca ele "em prova". O ECHO separa as 5 faixas mais
-populares dele (Last.fm) e vai intercalando no Caos/continuação, no máximo
+populares dele (provedor) e vai intercalando no Caos/continuação, no máximo
 uma a cada `INTERVALO_PROVA` sugestões. Só 👎 explícito gasta chance
 (decisão do usuário: pular ou ouvir sem votar não conta). Qualquer 👍 do
 artista encerra a prova e ele volta ao normal. Se as 5 levarem 👎, ele vira
@@ -242,7 +242,7 @@ def registrar_voto(discord_user_id, titulo, artista, feedback, provedor=None, ab
     """Atualiza a nota/estado do artista com um 👍/👎. `abrir_prova=False`
     (importação de votos antigos) só mexe na nota. Devolve o registro."""
     # A busca das faixas da prova é rede: fica fora da trava (2026-11-09),
-    # pra um voto não segurar os outros pedidos enquanto o Last.fm responde.
+    # pra um voto não segurar os outros pedidos enquanto o provedor responde.
     faixas_prova = None
     if feedback == "negativo" and abrir_prova and provedor is not None:
         registro_atual = carregar(discord_user_id).get(_chave(artista)) or _registro_vazio(artista)
