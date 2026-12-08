@@ -4,6 +4,16 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
+### Adicionado
+
+- **Descobertas da semana** (`GET /descobertas`) - até 30 faixas de artistas que você ainda não conhece, uma por artista, montadas uma vez por semana ISO e guardadas em `data/descobertas.json`. As fontes são os parecidos com seus favoritos e curtidos e as faixas dos seus gêneros preferidos; o ranking é o do Radar. Artista conhecido é favorito, rejeitado, com voto ou com escuta registrada. As faixas escolhidas entram no histórico, o que as tira do Radar e das semanas seguintes, e faixa votada sai da lista. A geração leva uns 3 minutos (gênero de artista novo no MusicBrainz) e roda em segundo plano: a rota responde na hora com `gerando: true` e a lista anterior, marcada `vencida`. Validado ao vivo: 30 faixas de 181 candidatos. Quem salva a lista como playlist é o SIREN (Fase 3 do ECHO_SPEC, decidido com o usuário em 2026-12-08: mix local, sem login em plataforma de streaming).
+
+### Alterado
+
+- `docs/TODO.md`: a Fase 2 (em alta e redescobertas na conversa da GAIA, GAIA 0.205.0) e os múltiplos provedores (Deezer, MusicBrainz e ListenBrainz juntos desde a 0.7.0) saíram da lista, porque já estavam feitos.
+
 ## [0.8.0] - 2026-12-08
 
 ### Adicionado

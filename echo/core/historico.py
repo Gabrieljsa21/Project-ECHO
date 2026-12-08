@@ -298,6 +298,16 @@ def registrar_evento_escuta(discord_user_id, titulo, artista, fracao_tocada, pul
         _salvar_eventos(eventos)
 
 
+def artistas_ouvidos(discord_user_id):
+    """Artistas (em minúsculas) com pelo menos uma escuta registrada pela pessoa."""
+    discord_user_id = str(discord_user_id)
+    with armazenamento.LOCK:
+        return {
+            e["artista"].strip().lower() for e in _carregar_eventos()
+            if e.get("discord_user_id") == discord_user_id and e.get("artista")
+        }
+
+
 _indices_eventos = {}  # discord_user_id -> (versão do arquivo, {track_id: data ISO mais recente})
 
 
