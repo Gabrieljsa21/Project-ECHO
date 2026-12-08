@@ -323,7 +323,9 @@ formato do parâmetro importa.
   "pulado", "momento_do_skip"}` (novo, 2026-08-26) - sinal fraco medido pelo
   ERIS (tempo de escuta). Devolve `{"ajustou_peso": bool, "negativo": bool}`
   - a maioria das chamadas não ajusta nada (evento isolado), só devolve
-  `True` depois de um padrão consistente (ver `feedback.py` acima).
+  `True` depois de um padrão consistente (ver `feedback.py` acima). Desde a
+  0.10.0, escuta ouvida (sem pulo, ou com metade da faixa ou mais) também
+  conta no contexto por hora (ver "Contexto por hora e dia da semana").
 
 ## Pool pessoal pré-calculado (`pool.py`, 2026-08-26)
 
@@ -649,10 +651,40 @@ SIREN a guarda e mostra.
   `obter_descobertas` levanta `ProvedorIndisponivel` e a rota devolve lista
   vazia com `gerando`.
 
+## Contexto por hora e dia da semana (`contexto.py`, 0.10.0)
+
+Seção 10 do ECHO_SPEC. O usuário escolheu em 2026-12-08 hora e dia da
+semana como contexto, em vez de um sinal de atividade vindo da GAIA (jogo
+aberto, chamada), que exigiria rota nova do lado dela.
+
+- Oito períodos: madrugada (0h a 5h), manhã (6h a 11h), tarde (12h a 17h) e
+  noite (18h a 23h), em dia útil ou fim de semana (`periodo`).
+- Contagens em `data/contexto.json`: por pessoa e período, `_escutas` e
+  quantas vezes cada gênero apareceu (até 3 gêneros do artista por escuta).
+  A hora é a da chegada do `/radar/feedback_passivo`, que o SIREN manda ao
+  fim de cada faixa.
+- Ajuste de um gênero no período: `participação no período / participação
+  geral - 1`, limitado a [-1, 1], com a participação no período suavizada
+  por 40 escutas fictícias na proporção geral (`ESCUTAS_PRIOR`). Sem a
+  suavização, metade dos gêneros dos dados reais batia em +1 ou -1. Período
+  com menos de 30 escutas devolve `{}`; gênero com menos de 20 escutas no
+  total fica de fora.
+- Onde entra: só no sorteio do pool (`pool.consumir_proxima`, peso 0.2 sobre
+  o maior ajuste positivo dos gêneros da faixa, ou o mais negativo se não
+  houver positivo). A `afinidade` gravada no pool fica sem contexto, senão
+  carregaria a hora em que o pool foi gerado. Radar e Descobertas são listas
+  da semana e não usam contexto.
+- `echo/importar_contexto.py` refaz as contagens de uma pessoa a partir do
+  `historico_local.jsonl` do SIREN (escuta com hora e com 30 s ou mais, ou
+  sem o campo `segundos`). Rodar com o ECHO parado, porque o processo dele
+  também grava o arquivo.
+- Limite conhecido: quase todo o histórico do SIREN vem do Caos, então o
+  contexto aprende em parte com o que o próprio ECHO escolheu. O peso
+  pequeno (0.2) e o voto, que continua valendo mais, seguram esse efeito.
+
 ## O que fica pendente (ver `TODO.md`)
 
-Recomendações contextuais por hora e dia da semana (seção 10 do ECHO_SPEC,
-desenho decidido com o usuário em 2026-12-08). `criar_playlist`,
+Nenhuma fase do ECHO_SPEC em aberto. `criar_playlist`,
 `adicionar_faixa_playlist` e `tocar_faixa` na abstração `ProvedorMusical`
 continuam sem implementação e não vão ganhar uma: o playback é do SIREN e do
 ERIS, e a playlist Descobertas é guardada pelo SIREN.

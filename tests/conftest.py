@@ -10,6 +10,7 @@ from echo.core import historico as historico_mod
 from echo.core import radar as radar_mod
 from echo.core import pool as pool_mod
 from echo.core import artistas as artistas_mod
+from echo.core import contexto as contexto_mod
 from echo.core import descobertas as descobertas_mod
 from echo.providers import deezer as deezer_mod
 
@@ -22,6 +23,7 @@ def isolar_persistencia(tmp_path, monkeypatch):
     monkeypatch.setattr(radar_mod, "ARQUIVO_ESTADO_RADAR", str(tmp_path / "radar_estado.json"))
     monkeypatch.setattr(pool_mod, "ARQUIVO_POOL", str(tmp_path / "pool_musical.json"))
     monkeypatch.setattr(artistas_mod, "ARQUIVO_ARTISTAS", str(tmp_path / "artistas.json"))
+    monkeypatch.setattr(contexto_mod, "ARQUIVO_CONTEXTO", str(tmp_path / "contexto.json"))
     monkeypatch.setattr(descobertas_mod, "ARQUIVO_DESCOBERTAS", str(tmp_path / "descobertas.json"))
     monkeypatch.setattr(deezer_mod, "ARQUIVO_CACHE_GENEROS", str(tmp_path / "cache_generos.json"))
     monkeypatch.setattr(deezer_mod, "ARQUIVO_CACHE_GENEROS_LEGADO", str(tmp_path / "cache_generos_lastfm.json"))

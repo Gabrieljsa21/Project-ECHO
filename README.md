@@ -47,6 +47,12 @@ Não precisa de chave: as fontes de música (Deezer, MusicBrainz e ListenBrainz)
 
 Para rodar sem terminal visível, use `iniciar_echo_oculto.vbs`.
 
+Para o Caos aprender os gêneros de cada hora com o histórico do SIREN (uma vez, com o ECHO parado):
+
+```powershell
+python -m echo.importar_contexto ..\Project-SIREN\data\historico_local.jsonl --discord-user-id <id>
+```
+
 Para executar os testes:
 
 ```powershell

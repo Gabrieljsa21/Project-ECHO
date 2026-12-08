@@ -4,6 +4,17 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-08
+
+### Adicionado
+
+- **Caos pela hora do dia** (seção 10 do ECHO_SPEC, a última da Fase 3) - o ECHO aprende quais gêneros você ouve em cada período (madrugada, manhã, tarde e noite, em dia útil e no fim de semana) e, no sorteio do pool, puxa até +0.2 para o gênero típico da hora e tira até 0.2 do que quase não toca nela. Contexto é só hora e dia da semana, decisão do usuário em 2026-12-08. Cada escuta ouvida que chega por `/radar/feedback_passivo` conta no período da hora em que chegou (`data/contexto.json`). Período com menos de 30 escutas e gênero com menos de 20 no total não mudam nada, e a participação de cada gênero no período começa com 40 escutas na proporção geral, para pouca escuta não virar regra. O Radar e as Descobertas não usam o contexto, porque são listas da semana.
+- `python -m echo.importar_contexto <historico_local.jsonl> --discord-user-id <id>` refaz as contagens a partir do histórico do SIREN, que tem a hora de cada escuta. Rodado com os dados reais: 4044 escutas com hora, 2351 com gênero, todos os oito períodos acima do mínimo.
+
+### Alterado
+
+- `/radar/feedback_passivo` resolve o gênero do artista em toda escuta ouvida (antes, só depois de três sinais na mesma direção); o contrato da rota não mudou.
+
 ## [0.9.0] - 2026-12-08
 
 ### Adicionado

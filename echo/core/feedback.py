@@ -15,6 +15,7 @@ import functools
 import threading
 
 from echo.core import artistas as artistas_mod
+from echo.core import contexto as contexto_mod
 from echo.core import perfil as perfil_mod
 from echo.core import historico as historico_mod
 from echo.core import pool as pool_mod
@@ -164,6 +165,10 @@ def processar_feedback_passivo(discord_user_id, provedor, titulo, artista, fraca
     (nem claramente pulada cedo, nem claramente ouvida quase inteira) não
     conta como sinal em nenhuma direção."""
     historico_mod.registrar_evento_escuta(discord_user_id, titulo, artista, fracao_tocada, pulado, momento_do_skip)
+    generos = None
+    if contexto_mod.conta_como_ouvida(fracao_tocada, pulado):
+        generos = _generos_do_artista(provedor, artista)
+        contexto_mod.registrar_escuta(discord_user_id, generos)
 
     negativo = pulado and fracao_tocada is not None and fracao_tocada < 0.25
     positivo = (not pulado) or (fracao_tocada is not None and fracao_tocada > 0.75)
@@ -176,10 +181,8 @@ def processar_feedback_passivo(discord_user_id, provedor, titulo, artista, fraca
 
     # 🔥 Padrão consistente confirmado - resolve gênero e aplica um ajuste
     # PEQUENO (bem menor que o feedback explícito, ver AJUSTE_PASSIVO_*).
-    try:
-        generos = provedor.resolver_generos([artista]).get(artista.strip().lower(), [])
-    except ProvedorIndisponivel:
-        generos = []
+    if generos is None:
+        generos = _generos_do_artista(provedor, artista)
     if not generos:
         return {"ajustou_peso": False}
 
