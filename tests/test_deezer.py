@@ -96,9 +96,76 @@ def test_similares_e_top_pelo_id_do_artista(monkeypatch):
     assert provedor.obter_faixas_do_artista("Staind")[0]["titulo"] == "Outside"
 
 
-def test_historico_do_usuario_indisponivel():
+def test_prazo_deixa_o_resto_de_fora(monkeypatch):
+    chamadas = []
+
+    def _mb(caminho, **params):
+        chamadas.append(params["query"])
+        return {"artists": []}
+    monkeypatch.setattr(deezer_mod, "_musicbrainz", _mb)
+    faltaram = []
+    resultado = deezer_mod.resolver_generos(["A", "B"], prazo=0, faltaram=faltaram)
+    assert chamadas == []
+    assert resultado == {"a": [], "b": []}
+    assert faltaram == ["A", "B"]
+
+
+def test_historico_sem_usuario_indisponivel(monkeypatch):
+    monkeypatch.delenv("LISTENBRAINZ_USERNAME", raising=False)
+    provedor = deezer_mod.ProvedorDeezer()
+    assert provedor.tem_username_vinculado() is False
     with pytest.raises(ProvedorIndisponivel):
-        deezer_mod.ProvedorDeezer().obter_top_artistas_usuario()
+        provedor.obter_top_artistas_usuario()
+    with pytest.raises(ProvedorIndisponivel):
+        provedor.obter_reproduzidas_recentemente()
+
+
+class _Resposta:
+    def __init__(self, status, dados=None):
+        self.status_code = status
+        self._dados = dados
+
+    def raise_for_status(self):
+        pass
+
+    def json(self):
+        return self._dados
+
+
+def test_top_artistas_do_listenbrainz_com_ranking_e_genero(monkeypatch):
+    monkeypatch.setenv("LISTENBRAINZ_USERNAME", "pessoa")
+    pedidos = []
+
+    def _get(url, params=None, **kw):
+        pedidos.append((url, params))
+        return _Resposta(200, {"payload": {"artists": [{"artist_name": "Staind"}, {"artist_name": "Seether"}]}})
+    monkeypatch.setattr(deezer_mod.requests, "get", _get)
+    monkeypatch.setattr(deezer_mod, "resolver_generos", lambda nomes: {"staind": ["post-grunge"]})
+    provedor = deezer_mod.ProvedorDeezer()
+    assert provedor.tem_username_vinculado() is True
+    assert provedor.obter_top_artistas_usuario(limite=2, periodo="3month") == [
+        {"nome": "Staind", "rank": 1, "generos": ["post-grunge"]},
+        {"nome": "Seether", "rank": 2, "generos": []},
+    ]
+    assert pedidos[0][0].endswith("/stats/user/pessoa/artists")
+    assert pedidos[0][1] == {"count": 2, "range": "quarter"}
+
+
+def test_estatistica_ainda_nao_calculada_vira_indisponivel(monkeypatch):
+    monkeypatch.setenv("LISTENBRAINZ_USERNAME", "pessoa")
+    monkeypatch.setattr(deezer_mod.requests, "get", lambda *a, **kw: _Resposta(204))
+    with pytest.raises(ProvedorIndisponivel, match="ainda não calculou"):
+        deezer_mod.ProvedorDeezer().obter_top_faixas_usuario()
+
+
+def test_escutas_recentes_do_listenbrainz(monkeypatch):
+    monkeypatch.setenv("LISTENBRAINZ_USERNAME", "pessoa")
+    monkeypatch.setattr(deezer_mod, "_listenbrainz", lambda caminho, **p: {"payload": {"listens": [
+        {"track_metadata": {"track_name": "Outside", "artist_name": "Staind", "release_name": "Break the Cycle"}},
+        {"track_metadata": {"track_name": "", "artist_name": "Sem título"}},
+    ]}})
+    faixas = deezer_mod.ProvedorDeezer().obter_reproduzidas_recentemente(limite=5)
+    assert [(f["titulo"], f["artista"], f["album"]) for f in faixas] == [("Outside", "Staind", "Break the Cycle")]
 
 
 def test_info_cai_na_busca_livre_quando_a_avancada_nao_acha(monkeypatch):

@@ -11,10 +11,13 @@ chances (`artistas.py`) ainda trazia mais 5 faixas do canal descurtido.
 
 Regra: faixa derivada nunca entra no Caos como está. Quem tem provedor tenta
 achar a oficial pelo título (`track.search`); sem achar, a faixa sai."""
+import logging
 import re
 
 from echo.core import historico as historico_mod
 from echo.providers import ProvedorIndisponivel
+
+log = logging.getLogger(__name__)
 
 # No nome do canal, "amv"/"nightcore" aparecem colados ("VermillionAMV",
 # "PluggedToNightcore"), então ali vale como trecho. No título, só palavra
@@ -146,11 +149,11 @@ def oficializar(provedor, candidatos, discord_user_id=None):
             cache[chave] = buscar_oficial(provedor, candidato["artista"], candidato["titulo"])
         oficial = cache[chave]
         if not oficial:
-            print(f" [ECHO] Versão derivada descartada (sem oficial): {candidato['artista']} - {candidato['titulo']}")
+            log.info(f"Versão derivada descartada (sem oficial): {candidato['artista']} - {candidato['titulo']}")
             continue
         if historico_mod.chave_frouxa(oficial["titulo"], oficial["artista"]) in votadas:
             continue
-        print(f" [ECHO] Versão derivada trocada: {candidato['artista']} - {candidato['titulo']} -> {oficial['artista']} - {oficial['titulo']}")
+        log.info(f"Versão derivada trocada: {candidato['artista']} - {candidato['titulo']} -> {oficial['artista']} - {oficial['titulo']}")
         resultado.append({
             **candidato,
             "titulo": oficial["titulo"],

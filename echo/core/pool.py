@@ -8,13 +8,14 @@ rede no caminho crítico entre uma faixa acabar e a próxima começar.
 
 Reaproveita a MESMA rodada de descoberta semanal do Radar (`core/radar.py`
 chama `gerar_pool_incremental` logo depois de ranquear) - o pool nunca dispara
-sozinho uma busca no provedor; quem varre o Last.fm continua sendo só o Radar
+sozinho uma busca no provedor; quem varre o provedor continua sendo só o Radar
 (1x/semana) ou a descoberta de emergência em `continuacao.py` (fallback raro).
 
 INCREMENTAL, não recriado do zero (seção pedida pelo usuário: "o pool deve ser
 incremental... novas rodadas adicionam candidatos, atualizam scores e removem
 entradas inválidas ou obsoletas") - preserva o que ainda não foi consumido
 entre uma rodada de descoberta e outra."""
+import logging
 import random
 import threading
 import time
@@ -27,6 +28,8 @@ from echo.core import recomendador as recomendador_mod
 from echo.core import perfil as perfil_mod
 from echo.core import versoes as versoes_mod
 from echo.providers import obter_provedor, ProvedorIndisponivel
+
+log = logging.getLogger(__name__)
 
 ARQUIVO_POOL = "data/pool_musical.json"
 TAMANHO_ALVO = 200
@@ -208,7 +211,7 @@ def consumir_proxima(discord_user_id, seed_artista=None, seed_generos=None, excl
         reverse=True,
     )
     escolhida = random.choice(candidatos_ordenados[:TAMANHO_TOPO_SORTEIO])
-    print(f" [ECHO] Pool -> {escolhida['artista']} - {escolhida['titulo']} ({len(candidatos_validos)} disponíveis de {len(pool)} no pool)")
+    log.info(f"Pool -> {escolhida['artista']} - {escolhida['titulo']} ({len(candidatos_validos)} disponíveis de {len(pool)} no pool)")
     historico_mod.registrar_recomendacao(discord_user_id, escolhida["titulo"], escolhida["artista"], reason="pool", category=escolhida.get("origem"))
     return escolhida
 
@@ -328,7 +331,7 @@ def _readicionar_oficiais(discord_user_id, provedor, derivadas, votadas):
             })
         candidatos_finais = sorted(pool_atual.values(), key=lambda c: c["afinidade"], reverse=True)[:TAMANHO_ALVO]
         _salvar_pool(discord_user_id, candidatos_finais)
-    print(f" [ECHO] Pool: {len(oficiais)} faixas derivadas voltaram como a versão oficial.")
+    log.info(f"Pool: {len(oficiais)} faixas derivadas voltaram como a versão oficial.")
 
 
 def reabastecer_pool(discord_user_id, excluidos_sessao=None, meta=META_REABASTECIMENTO):
@@ -344,16 +347,16 @@ def reabastecer_pool(discord_user_id, excluidos_sessao=None, meta=META_REABASTEC
     presa na Camada 2 (aprovadas) já pode voltar a consumir do pool assim
     que a primeira leva entrar, sem esperar todas as sementes."""
     inicio = time.monotonic()
-    print(f" [ECHO] Reabastecimento de pool iniciado (usuário {discord_user_id}, meta {meta} novas).")
+    log.info(f"Reabastecimento de pool iniciado (usuário {discord_user_id}, meta {meta} novas).")
     try:
         provedor = obter_provedor()
     except Exception as e:
-        print(f" [ECHO] Reabastecimento abortado (usuário {discord_user_id}) - provedor indisponível: {e}")
+        log.warning(f"Reabastecimento abortado (usuário {discord_user_id}) - provedor indisponível: {e}")
         return
 
     sementes = _sementes_das_aprovadas(discord_user_id)
     if not sementes:
-        print(f" [ECHO] Reabastecimento abortado (usuário {discord_user_id}) - ainda sem nenhuma música aprovada pra servir de semente.")
+        log.info(f"Reabastecimento abortado (usuário {discord_user_id}) - ainda sem nenhuma música aprovada pra servir de semente.")
         return
 
     votadas = historico_mod.chaves_frouxas_votadas(discord_user_id)
@@ -367,7 +370,7 @@ def reabastecer_pool(discord_user_id, excluidos_sessao=None, meta=META_REABASTEC
         ]
         if len(pool_limpo) != len(pool_atual):
             _salvar_pool(discord_user_id, pool_limpo)
-            print(f" [ECHO] Pool: {len(pool_atual) - len(pool_limpo)} faixas já votadas ou derivadas (nightcore/AMV) removidas.")
+            log.info(f"Pool: {len(pool_atual) - len(pool_limpo)} faixas já votadas ou derivadas (nightcore/AMV) removidas.")
     _readicionar_oficiais(discord_user_id, provedor, derivadas, votadas)
 
     excluidos_sessao_normalizados = {e.lower() for e in (excluidos_sessao or [])}
@@ -447,7 +450,7 @@ def reabastecer_pool(discord_user_id, excluidos_sessao=None, meta=META_REABASTEC
             _salvar_pool(discord_user_id, candidatos_finais)
 
     duracao = time.monotonic() - inicio
-    print(
-        f" [ECHO] Reabastecimento de pool concluído em {duracao:.1f}s (usuário {discord_user_id}): "
+    log.info(
+        f"Reabastecimento de pool concluído em {duracao:.1f}s (usuário {discord_user_id}): "
         f"{analisadas} analisadas, {descartadas} descartadas, {adicionadas} adicionadas."
     )

@@ -7,7 +7,8 @@ Estado atual, conferido no código. O histórico de mudanças fica no `CHANGELOG
 - Um perfil por pessoa, identificado pelo `discord_user_id`: artistas e gêneros favoritos, artistas rejeitados, peso por gênero e nível de descoberta (de 0.0, conservador, a 1.0, explorador).
 - O nível de descoberta muda de verdade o ranking: em 0.0 o peso de descoberta e exploração zera, em 1.0 o peso de descoberta e exploração dobra.
 - Cadastro de artista favorito, artista rejeitado, peso de gênero e nível de descoberta por rota própria.
-- Cadastro em lote de artistas, que o ECHO resolve em gêneros sozinho. A importação do histórico do Last.fm está indisponível desde a 0.7.0.
+- Cadastro em lote de artistas, que o ECHO resolve em gêneros sozinho.
+- Importação do histórico real de escuta pelo ListenBrainz (0.8.0): com `LISTENBRAINZ_USERNAME` no `.env`, os artistas mais ouvidos viram favoritos, com peso de gênero pela posição no ranking. Sem usuário, a rota responde indisponível com o motivo.
 
 ## Radar Musical
 

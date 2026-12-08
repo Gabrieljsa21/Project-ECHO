@@ -5,10 +5,6 @@ Radar Musical sob demanda E proativo (semanal, via Agendador Diário da GAIA),
 histórico/dedup, feedback 👍/👎, validado contra a API real do Last.fm com
 credencial real do usuário. Ver `CHANGELOG.md` pro detalhe completo.
 
-## Prioridade baixa
-
-- **Histórico real de escuta sem Last.fm** - desde a 0.7.0 (Deezer) não há fonte para `obter_top_artistas_usuario` e afins; a importação do histórico (`/perfil/importar_historico`) responde indisponível. Caminho possível: ListenBrainz com usuário próprio. Complexidade: média. Status: não iniciado.
-
 ## Prioridade média (Fase 2 do ECHO_SPEC)
 
 - **Consumir `/em_alta` e `/redescobertas` em conversa na GAIA** - o SIREN já mostra as duas listas. Falta o `echo_client.py` da GAIA ter as chamadas e alguma tag ou comando expor isso em conversa. Complexidade: baixa (chamadas) a média (desenho de tag e persona). Status: não iniciado.

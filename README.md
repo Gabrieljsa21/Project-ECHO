@@ -43,7 +43,7 @@ Copy-Item .env.example .env
 python -m echo.main
 ```
 
-Não precisa de chave: as fontes de música (Deezer, MusicBrainz e ListenBrainz) são abertas. Sem internet, o Radar vem vazio, e o ECHO nunca inventa faixa para preencher. A API local usa a porta `8774`.
+Não precisa de chave: as fontes de música (Deezer, MusicBrainz e ListenBrainz) são abertas. Para importar o histórico real de escuta, ponha seu usuário do ListenBrainz em `LISTENBRAINZ_USERNAME` no `.env`. Sem internet, o Radar vem vazio, e o ECHO nunca inventa faixa para preencher. A API local usa a porta `8774`.
 
 Para rodar sem terminal visível, use `iniciar_echo_oculto.vbs`.
 
@@ -67,7 +67,7 @@ O ECHO também pode ser consultado diretamente pela API local.
 
 ## Logs
 
-O ECHO grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, um arquivo por dia, com 30 dias de retenção (`echo/registro.py`). Logs de versões anteriores ficam em `logs/` dentro do repositório.
+O ECHO grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, um arquivo por dia, com 30 dias de retenção (`echo/registro.py`), nível e módulo em cada linha.
 
 ## Documentação
 

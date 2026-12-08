@@ -233,7 +233,8 @@ def test_provedor_indisponivel_sem_tratamento_da_rota_vira_503(monkeypatch):
 
 def test_generos_de_varios_artistas(monkeypatch):
     class _Provedor:
-        def resolver_generos(self, nomes):
+        def resolver_generos(self, nomes, prazo=None, faltaram=None):
+            assert prazo == api_bridge.PRAZO_GENEROS_SEGUNDOS
             return {n.lower(): ["rock"] for n in nomes}
     monkeypatch.setattr(api_bridge, "obter_provedor", lambda: _Provedor())
 
@@ -241,6 +242,34 @@ def test_generos_de_varios_artistas(monkeypatch):
     pedido.do_GET()
     assert pedido.status == 200
     assert pedido.json() == {"generos": {"ira!": ["rock"], "staind": ["rock"]}}
+
+
+def test_generos_fora_do_prazo_vao_para_segundo_plano(monkeypatch):
+    from echo.providers import deezer as deezer_mod
+
+    class _Provedor:
+        def resolver_generos(self, nomes, prazo=None, faltaram=None):
+            faltaram.append("Staind")
+            return {"ira!": ["rock"], "staind": []}
+    enviados = []
+    monkeypatch.setattr(api_bridge, "obter_provedor", lambda: _Provedor())
+    monkeypatch.setattr(deezer_mod, "resolver_generos_em_segundo_plano", enviados.append)
+
+    pedido = _PedidoFalso("GET", "/generos?artistas=Ira%21%7CStaind")
+    pedido.do_GET()
+    assert pedido.status == 200
+    assert enviados == [["Staind"]]
+
+
+def test_cliente_que_desiste_nao_vira_erro_500(monkeypatch, caplog):
+    def _cai(dados, status=200):
+        raise ConnectionResetError(10054, "fechada pelo cliente")
+    pedido = _PedidoFalso("GET", "/redescobertas?discord_user_id=" + USUARIO)
+    monkeypatch.setattr(pedido, "_responder_json", _cai)
+    with caplog.at_level("INFO"):
+        pedido.do_GET()
+    assert "fechou a conexão" in caplog.text
+    assert "Traceback" not in caplog.text
 
 
 def test_corpo_que_nao_e_objeto_json_nao_derruba_o_pedido():

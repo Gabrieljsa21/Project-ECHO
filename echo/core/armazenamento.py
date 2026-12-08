@@ -22,6 +22,7 @@ O que este módulo garante:
 `LOCK` é a trava única de toda a persistência. Quem lê, altera e grava
 segura a trava do começo ao fim. É reentrante: uma função com a trava pode
 chamar outra que também a pede."""
+import logging
 import functools
 import json
 import os
@@ -29,6 +30,8 @@ import shutil
 import threading
 import time
 from datetime import date, datetime
+
+log = logging.getLogger(__name__)
 
 LOCK = threading.RLock()
 
@@ -86,6 +89,23 @@ def _trocar(origem, destino):
             time.sleep(0.05 * (tentativa + 1))
 
 
+def _gravar_temporario(temporario, texto):
+    """Grava o `.tmp` com as mesmas novas tentativas de `_trocar`: o
+    antivírus às vezes ainda segura o `.tmp` da gravação anterior (0.8.0,
+    `PermissionError` visto num teste de prova de artista)."""
+    for tentativa in range(5):
+        try:
+            with open(temporario, "w", encoding="utf-8") as f:
+                f.write(texto)
+                f.flush()
+                os.fsync(f.fileno())
+            return
+        except PermissionError:
+            if tentativa == 4:
+                raise
+            time.sleep(0.05 * (tentativa + 1))
+
+
 def _recuperar(caminho, padrao):
     """`caminho` falta ou está ilegível. Tenta o `.bak`; sem ele, guarda o
     arquivo estragado e devolve o padrão."""
@@ -100,11 +120,11 @@ def _recuperar(caminho, padrao):
             if existe:
                 _guardar_corrompido(caminho)
             shutil.copy2(reserva, caminho)
-            print(f" [ECHO] {caminho} estava ilegível ou ausente; restaurado de {reserva}.")
+            log.warning(f"{caminho} estava ilegível ou ausente; restaurado de {reserva}.")
             return dados
     if existe:
         _guardar_corrompido(caminho)
-        print(f" [ECHO] {caminho} estava ilegível e não havia cópia boa; começando vazio.")
+        log.warning(f"{caminho} estava ilegível e não havia cópia boa; começando vazio.")
     return padrao()
 
 
@@ -112,9 +132,9 @@ def _guardar_corrompido(caminho):
     destino = f"{caminho}.corrompido-{datetime.now():%Y%m%d-%H%M%S}"
     try:
         _trocar(caminho, destino)
-        print(f" [ECHO] Arquivo ilegível guardado em {destino}.")
+        log.warning(f"Arquivo ilegível guardado em {destino}.")
     except OSError as e:
-        print(f" [ECHO] Não consegui guardar o arquivo ilegível {caminho}: {e}")
+        log.error(f"Não consegui guardar o arquivo ilegível {caminho}: {e}")
 
 
 def carregar(caminho, padrao, cache=False):
@@ -188,19 +208,16 @@ def salvar(caminho, dados, cache=False):
     with LOCK:
         os.makedirs(os.path.dirname(caminho) or ".", exist_ok=True)
         temporario = caminho + ".tmp"
-        with open(temporario, "w", encoding="utf-8") as f:
-            f.write(_serializar(dados))
-            f.flush()
-            os.fsync(f.fileno())
+        _gravar_temporario(temporario, _serializar(dados))
         if os.path.exists(caminho):
             try:
                 _backup_diario(caminho)
             except OSError as e:
-                print(f" [ECHO] Backup diário de {caminho} falhou: {e}")
+                log.error(f"Backup diário de {caminho} falhou: {e}")
             try:
                 _trocar(caminho, caminho + ".bak")
             except OSError as e:
-                print(f" [ECHO] Não consegui atualizar {caminho}.bak: {e}")
+                log.error(f"Não consegui atualizar {caminho}.bak: {e}")
         _trocar(temporario, caminho)
         if cache:
             _cache[caminho_abs] = (_assinatura(caminho), dados)

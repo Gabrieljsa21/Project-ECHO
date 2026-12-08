@@ -20,12 +20,15 @@ Antes das camadas, a regra das 5 chances (`artistas.py`, 2026-09-26): a
 cada `artistas.INTERVALO_PROVA` sugestões, entra uma faixa de algum artista
 "em prova", se houver."""
 
+import logging
 from echo.core import artistas as artistas_mod
 from echo.core import recomendador as recomendador_mod
 from echo.core import historico as historico_mod
 from echo.core import pool as pool_mod
 from echo.core import versoes as versoes_mod
 from echo.providers import ProvedorIndisponivel
+
+log = logging.getLogger(__name__)
 
 LIMITE_DESCOBERTA_EMERGENCIAL = 15
 
@@ -49,9 +52,9 @@ def _registrar(faixa, camada):
     """Log de cada sugestão (2026-10-06, pedido do usuário: "um log das
     músicas passando e tudo que tá acontecendo")."""
     if faixa:
-        print(f" [ECHO] Caos ({camada}) -> {faixa['artista']} - {faixa['titulo']}")
+        log.info(f"Caos ({camada}) -> {faixa['artista']} - {faixa['titulo']}")
     else:
-        print(f" [ECHO] Caos ({camada}) -> nenhuma faixa nova encontrada")
+        log.info(f"Caos ({camada}) -> nenhuma faixa nova encontrada")
     return faixa
 
 

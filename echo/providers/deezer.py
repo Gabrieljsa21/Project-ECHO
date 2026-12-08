@@ -10,10 +10,13 @@ Cada dado vem da fonte aberta que melhor o cobre:
   oficial de gêneros do MusicBrainz, mesmo estilo das tags do Last.fm:
   "alternative rock", "post-grunge"). Limite de 1 pedido por segundo.
 - ListenBrainz: faixas por gênero (rádio por tag, que devolve só IDs do
-  MusicBrainz, e depois os nomes em lote).
-
-Sem histórico de escuta do usuário: os métodos `obter_*_usuario` e
-`obter_reproduzidas_recentemente` levantam `ProvedorIndisponivel`."""
+  MusicBrainz, e depois os nomes em lote) e, com `LISTENBRAINZ_USERNAME` no
+  `.env`, o histórico real de escuta da pessoa (0.7.2): artistas e faixas
+  mais ouvidos e escutas recentes, públicos e sem chave. Sem o usuário, os
+  métodos `obter_*_usuario` e `obter_reproduzidas_recentemente` levantam
+  `ProvedorIndisponivel`."""
+import logging
+import os
 import re
 import threading
 import time
@@ -23,6 +26,8 @@ import requests
 
 from echo.core import armazenamento
 from echo.providers import ProvedorIndisponivel, ProvedorMusical
+
+log = logging.getLogger(__name__)
 
 _DEEZER = "https://api.deezer.com"
 _MUSICBRAINZ = "https://musicbrainz.org/ws/2"
@@ -143,14 +148,14 @@ def _carregar_cache_generos():
                 if atual is None or atual[1] < momento:
                     _cache_generos[chave] = (generos, momento)
         except Exception as e:
-            print(f" [ECHO] Cache de gêneros em disco ignorado ({arquivo}): {e}")
+            log.warning("Cache de gêneros em disco ignorado (%s): %s", arquivo, e)
 
 
 def _salvar_cache_generos():
     try:
         armazenamento.salvar(ARQUIVO_CACHE_GENEROS, {chave: list(valor) for chave, valor in _cache_generos.items()})
     except Exception as e:
-        print(f" [ECHO] Não consegui gravar o cache de gêneros: {e}")
+        log.error("Não consegui gravar o cache de gêneros: %s", e)
 
 
 def _generos_conhecidos():
@@ -195,14 +200,17 @@ def _buscar_generos_musicbrainz(nome):
     return []
 
 
-def resolver_generos(nomes_artistas, maximo_novos=_MAX_ARTISTAS_PARA_RESOLVER_GENERO):
+def resolver_generos(nomes_artistas, maximo_novos=_MAX_ARTISTAS_PARA_RESOLVER_GENERO, prazo=None, faltaram=None):
     """`{nome.lower(): [generos]}`. Cache em disco; falha de rede não entra
     no cache e, havendo gênero antigo, usa ele (0.6.1). `maximo_novos`:
     quantos artistas sem cache válido podem ir ao MusicBrainz nesta chamada
-    (1 s cada); os que passarem disso voltam sem gênero desta vez."""
+    (1 s cada); os que passarem disso voltam sem gênero desta vez. `prazo`
+    (segundos): depois dele, nenhum artista novo vai ao MusicBrainz; os nomes
+    que ficaram de fora entram na lista `faltaram`, se ela for passada."""
     nomes_unicos = list(dict.fromkeys(n for n in nomes_artistas if n))[:_MAX_ARTISTAS_PARA_RESOLVER_GENERO]
     _carregar_cache_generos()
     agora = time.time()
+    limite_tempo = time.monotonic() + prazo if prazo is not None else None
     generos = {}
     novos = 0
     resolveu_algum = False
@@ -212,8 +220,10 @@ def resolver_generos(nomes_artistas, maximo_novos=_MAX_ARTISTAS_PARA_RESOLVER_GE
         if em_cache is not None and (agora - em_cache[1]) < _TTL_GENERO_SEGUNDOS:
             generos[chave] = em_cache[0]
             continue
-        if novos >= maximo_novos:
+        if novos >= maximo_novos or (limite_tempo is not None and time.monotonic() >= limite_tempo):
             generos[chave] = em_cache[0] if em_cache is not None else []
+            if faltaram is not None:
+                faltaram.append(nome)
             continue
         novos += 1
         try:
@@ -229,6 +239,77 @@ def resolver_generos(nomes_artistas, maximo_novos=_MAX_ARTISTAS_PARA_RESOLVER_GE
     return generos
 
 
+_em_segundo_plano = set()  # artistas (minúsculas) já numa thread de fundo
+_trava_segundo_plano = threading.Lock()
+
+
+def resolver_generos_em_segundo_plano(nomes_artistas):
+    """Resolve numa thread o que ficou de fora do prazo, para a próxima
+    chamada já achar no cache. Artista já em andamento não entra de novo."""
+    with _trava_segundo_plano:
+        pendentes = [n for n in dict.fromkeys(nomes_artistas) if n and n.lower() not in _em_segundo_plano]
+        _em_segundo_plano.update(n.lower() for n in pendentes)
+    if not pendentes:
+        return
+
+    def trabalho():
+        try:
+            resolver_generos(pendentes)
+        except Exception:
+            log.exception("Gêneros em segundo plano falharam")
+        finally:
+            with _trava_segundo_plano:
+                _em_segundo_plano.difference_update(n.lower() for n in pendentes)
+
+    threading.Thread(target=trabalho, name="generos-fundo", daemon=True).start()
+
+
+# ------------------------------------------------------------------ histórico (ListenBrainz)
+
+# Período do Last.fm (nome mantido na interface) -> `range` do ListenBrainz.
+_PERIODOS_LISTENBRAINZ = {
+    "7day": "week", "1month": "month", "3month": "quarter", "6month": "half_yearly",
+    "12month": "year", "overall": "all_time",
+}
+
+
+def _usuario_listenbrainz():
+    return (os.environ.get("LISTENBRAINZ_USERNAME") or "").strip()
+
+
+def _estatistica_listenbrainz(tipo, limite, periodo):
+    """`payload` de `/stats/user/<usuario>/<tipo>`. Sem usuário, conta
+    privada ou estatística ainda não calculada (204) vira
+    `ProvedorIndisponivel` com o motivo."""
+    usuario = _usuario_listenbrainz()
+    if not usuario:
+        raise ProvedorIndisponivel("histórico de escuta indisponível: falta LISTENBRAINZ_USERNAME no .env do ECHO")
+    try:
+        resposta = requests.get(
+            f"{_LISTENBRAINZ}/stats/user/{usuario}/{tipo}",
+            params={"count": limite, "range": _PERIODOS_LISTENBRAINZ.get(periodo, "year")},
+            headers=_CABECALHOS, timeout=_TIMEOUT,
+        )
+    except Exception as e:
+        raise ProvedorIndisponivel(f"falha na chamada ao ListenBrainz: {e}")
+    if resposta.status_code == 204:
+        raise ProvedorIndisponivel("o ListenBrainz ainda não calculou as estatísticas desse usuário")
+    if resposta.status_code == 404:
+        raise ProvedorIndisponivel(f"usuário '{usuario}' não existe no ListenBrainz")
+    try:
+        resposta.raise_for_status()
+        return resposta.json().get("payload") or {}
+    except Exception as e:
+        raise ProvedorIndisponivel(f"falha na chamada ao ListenBrainz: {e}")
+
+
+def _faixa_listenbrainz(titulo, artista, album, fonte):
+    return {
+        "titulo": titulo, "artista": artista, "album": album, "duracao": None, "data_lancamento": None,
+        "popularidade": None, "generos": [], "url": None, "fonte": fonte,
+    }
+
+
 # ------------------------------------------------------------------ provedor
 
 class ProvedorDeezer(ProvedorMusical):
@@ -236,7 +317,7 @@ class ProvedorDeezer(ProvedorMusical):
         return True  # nenhuma das três fontes pede chave
 
     def tem_username_vinculado(self):
-        return False
+        return bool(_usuario_listenbrainz())
 
     @staticmethod
     def _normalizar_faixa(faixa, generos_por_artista, fonte):
@@ -327,19 +408,32 @@ class ProvedorDeezer(ProvedorMusical):
     def obter_faixas_em_alta(self, limite=20):
         raise ProvedorIndisponivel("use obter_lancamentos_novos (mesma fonte, o chart global do Deezer)")
 
-    def _sem_historico(self):
-        raise ProvedorIndisponivel(
-            "histórico de escuta do usuário indisponível: o Last.fm passou a exigir assinatura Pro (2026-12)"
-        )
-
     def obter_reproduzidas_recentemente(self, limite=20):
-        self._sem_historico()
+        usuario = _usuario_listenbrainz()
+        if not usuario:
+            raise ProvedorIndisponivel("histórico de escuta indisponível: falta LISTENBRAINZ_USERNAME no .env do ECHO")
+        escutas = (_listenbrainz(f"/user/{usuario}/listens", count=limite).get("payload") or {}).get("listens", [])
+        faixas = []
+        for escuta in escutas:
+            meta = escuta.get("track_metadata") or {}
+            if meta.get("track_name") and meta.get("artist_name"):
+                faixas.append(_faixa_listenbrainz(meta["track_name"], meta["artist_name"], meta.get("release_name"),
+                                                  "historico"))
+        return faixas
 
     def obter_top_faixas_usuario(self, limite=20, periodo="12month"):
-        self._sem_historico()
+        gravacoes = _estatistica_listenbrainz("recordings", limite, periodo).get("recordings", [])
+        return [_faixa_listenbrainz(g["track_name"], g["artist_name"], g.get("release_name"), "historico")
+                for g in gravacoes if g.get("track_name") and g.get("artist_name")]
 
     def obter_top_artistas_usuario(self, limite=20, periodo="12month"):
-        self._sem_historico()
+        """`{"nome", "rank", "generos"}`, mais ouvido primeiro (formato de
+        `perfil.importar_favoritos_do_historico`)."""
+        nomes = [a["artist_name"] for a in _estatistica_listenbrainz("artists", limite, periodo).get("artists", [])
+                 if a.get("artist_name")]
+        generos = resolver_generos(nomes)
+        return [{"nome": nome, "rank": posicao, "generos": generos.get(nome.lower(), [])}
+                for posicao, nome in enumerate(nomes, start=1)]
 
     def criar_playlist(self, nome, descricao=""):
         raise ProvedorIndisponivel("o provedor não gerencia playlists")
@@ -350,8 +444,8 @@ class ProvedorDeezer(ProvedorMusical):
     def tocar_faixa(self, track_id):
         raise ProvedorIndisponivel("o provedor não toca música (quem toca é o ERIS ou o SIREN)")
 
-    def resolver_generos(self, nomes_artistas):
-        return resolver_generos(nomes_artistas)
+    def resolver_generos(self, nomes_artistas, prazo=None, faltaram=None):
+        return resolver_generos(nomes_artistas, prazo=prazo, faltaram=faltaram)
 
     def _buscar_info(self, artista, titulo):
         """Busca avançada primeiro; ela às vezes não acha faixa conhecida
