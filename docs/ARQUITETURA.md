@@ -282,6 +282,12 @@ formato do parâmetro importa.
   pelo menos 180 dias, mais esquecida primeiro. `quantidade` padrão 1
   (frequência deve ser baixa, seção 9). Só dados locais, nunca chama o
   provedor - não pode dar 503.
+- `GET /descobertas?forcar=0|1` (0.9.0, seção 11 do ECHO_SPEC) -
+  `{"semana": "AAAA-Wnn", "faixas": [...], "nova": bool}`, com
+  `"gerando": true` enquanto a lista da semana é montada numa thread e
+  `"vencida": true` quando as faixas são de uma semana anterior. Cada faixa
+  tem o formato do Radar mais `categoria`. Nunca dá 503: sem lista nenhuma e
+  com o provedor fora, volta `faixas: []`. Ver "Descobertas da semana".
 - `POST /perfil/importar_historico` `{"limite"}` - seed do perfil a partir do
   histórico real de escuta (`LISTENBRAINZ_USERNAME` obrigatório). 503 com o
   motivo se não houver usuário ou o ListenBrainz ainda não tiver estatística.
@@ -616,25 +622,40 @@ Decisão: manter JSON em vez de trocar por SQLite. Os arquivos são pequenos dep
 
 Toda rota passa por `_API._atender`. `ProvedorIndisponivel` que a rota não trata vira `503` com `{"erro": ...}`. Qualquer outra exceção vira `500` com `{"erro": "erro interno: ..."}` e o rastro vai para o log. Número inválido em `limite`, `quantidade`, `peso` ou `valor` vira o valor padrão da rota.
 
-## O que fica pendente pra Fase 2/3 (ver `TODO.md`)
+## Descobertas da semana (`descobertas.py`, 0.9.0)
 
-Peso comportamental contínuo (hoje o histórico do Last.fm só vira seed
-inicial do perfil, não ajusta com o tempo), Playlist Descobertas automática
-(o playback de música em si já existe via ERIS/YouTube fora da abstração de
-provedor do ECHO - mas SALVAR uma playlist gerenciada continua exigindo um
-provedor com biblioteca/playlist de usuário, ex.: Spotify com OAuth),
-recomendações contextuais. `criar_playlist`/`adicionar_faixa_playlist`/
-`tocar_faixa` na abstração `ProvedorMusical` continuam sem implementação -
-o playback de verdade achou outro caminho (ERIS busca no YouTube direto,
-nunca precisou dessa interface).
+A playlist "Descobertas" da seção 11 do ECHO_SPEC. O plano antigo era salvar
+uma playlist numa conta de streaming (Spotify com OAuth); em 2026-12-08 o
+usuário escolheu um mix local do SIREN, porque a API do Spotify exige Premium
+desde 2026-02 e o SIREN já tem playlists e mixes. O ECHO monta a lista e o
+SIREN a guarda e mostra.
 
-Nível de descoberta influenciando o ranking, Em Alta dedicado e
-Redescobertas dedicadas (todos resolvidos em 2026-09-06, ver seções acima)
-existem no ECHO mas ainda sem consumidor do lado da GAIA - `echo_client.py`
-(repo dela) ainda não tem os wrappers de `/em_alta`/`/redescobertas`, e
-nenhuma tag/comando os expõe em conversa. Mesmo padrão de outros endpoints já
-expostos "pra um Painel futuro" (ver `integrations/echo_client.py` no repo da
-GAIA) - fica pra quando a integração do lado dela fizer sentido.
+- Uma lista por semana ISO (`semana_atual`), em `data/descobertas.json`.
+  Pedido na mesma semana devolve a guardada, menos as faixas que levaram voto.
+- Candidatos: até 4 parecidos (Deezer `related`) de cada um dos 15 primeiros
+  favoritos e artistas curtidos, 3 faixas de cada, mais 15 faixas de cada um
+  dos 6 gêneros preferidos (rádio por tag do ListenBrainz). Ficam de fora os
+  artistas conhecidos: favoritos, rejeitados, com registro em `artistas.json`,
+  com escuta em `eventos_escuta.json` ou com faixa curtida.
+- Seleção pelo `recomendador.ranquear` (o mesmo do Radar, com o dedup de 90
+  dias), score mínimo 0.05, uma faixa por artista, até 30.
+- As escolhidas são registradas no histórico (`category: descobertas`), o que
+  impede a repetição na semana seguinte e no Radar.
+- Medido ao vivo: 181 candidatos e 30 faixas em 182 s, quase tudo na
+  resolução de gênero de artista novo (MusicBrainz, 1 pedido por segundo).
+  Por isso `pedir_descobertas` gera numa thread (uma por pessoa) e responde
+  na hora; o cliente pergunta de novo depois.
+- Provedor fora: com lista anterior, ela volta com `vencida`; sem nenhuma,
+  `obter_descobertas` levanta `ProvedorIndisponivel` e a rota devolve lista
+  vazia com `gerando`.
+
+## O que fica pendente (ver `TODO.md`)
+
+Recomendações contextuais por hora e dia da semana (seção 10 do ECHO_SPEC,
+desenho decidido com o usuário em 2026-12-08). `criar_playlist`,
+`adicionar_faixa_playlist` e `tocar_faixa` na abstração `ProvedorMusical`
+continuam sem implementação e não vão ganhar uma: o playback é do SIREN e do
+ERIS, e a playlist Descobertas é guardada pelo SIREN.
 
 ## Integração com a GAIA (feita no repo dela)
 
@@ -649,6 +670,8 @@ Musical"). A entrega proativa usa `resumir_com_ia` pra apresentar a seleção co
 a persona (nunca inventa música/artista - só sintetiza a partir do Radar real);
 a tag sob demanda continua disponível independente desse toggle, gatilhada só
 por `echo_client.esta_configurado()`.
+
+Desde a GAIA 0.205.0, `<RADAR_MUSICAL:em_alta>` e `<RADAR_MUSICAL:redescobrir>` trazem `/em_alta` e `/redescobertas` para a conversa (`echo_client.obter_em_alta`/`obter_redescobertas`).
 
 Desde 2026-12-04, as tags `<QUE_MUSICA>` e `<CURTIR_MUSICA>` usam `POST /identificar` e `POST /radar/feedback_ao_vivo` (ver "Que música é essa?" acima).
 

@@ -37,6 +37,7 @@ Estado atual, conferido no código. O histórico de mudanças fica no `CHANGELOG
 
 - **Em Alta:** músicas relevantes agora, sem filtro de gosto, com no máximo uma por artista.
 - **Redescobertas:** faixas curtidas que não aparecem há pelo menos 180 dias, a mais esquecida primeiro. Usa só dados locais.
+- **Descobertas da semana:** até 30 faixas de artistas que você ainda não ouviu, parecidos com os que você curte, renovadas toda segunda. Uma faixa por artista, nada que já tenha aparecido para você, e faixa votada sai da lista. O SIREN mostra a lista como mix.
 - Lista de artistas com nota, estado (normal, em prova, rejeitado) e votos, e detalhe do artista com as faixas populares.
 - Informações de faixa (álbum e duração) para as colunas do SIREN.
 - Gêneros de uma lista de artistas, para o slide de gênero da Retrospectiva do SIREN.

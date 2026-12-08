@@ -1,23 +1,7 @@
 # TODO - Project ECHO
 
-Fase 1 do MVP **completa** (2026-08-25): perfil musical, ranking determinístico,
-Radar Musical sob demanda E proativo (semanal, via Agendador Diário da GAIA),
-histórico/dedup, feedback 👍/👎, validado contra a API real do Last.fm com
-credencial real do usuário. Ver `CHANGELOG.md` pro detalhe completo.
-
-## Prioridade média (Fase 2 do ECHO_SPEC)
-
-- **Consumir `/em_alta` e `/redescobertas` em conversa na GAIA** - o SIREN já mostra as duas listas. Falta o `echo_client.py` da GAIA ter as chamadas e alguma tag ou comando expor isso em conversa. Complexidade: baixa (chamadas) a média (desenho de tag e persona). Status: não iniciado.
+Só pendências. O que já foi feito está no `CHANGELOG.md`.
 
 ## Prioridade baixa (Fase 3 do ECHO_SPEC)
 
-- **Playlist "Descobertas da GAIA" automática** (seção 11 - SALVAR uma
-  playlist gerenciada, diferente do playback ao vivo, que já funciona via
-  ERIS/YouTube - ver `ARQUITETURA.md`) - precisa de um provedor com
-  biblioteca/playlist de usuário de verdade (ex.: Spotify com OAuth
-  Authorization Code, se a instabilidade de política dele se resolver).
-  Complexidade: alta. Status: não iniciado.
-- **Recomendações contextuais** (seção 10) - Complexidade: alta (depende de sinal de
-  contexto que a GAIA não expõe hoje). Status: não iniciado.
-- **Múltiplos provedores musicais** (rodar Last.fm + Spotify/YouTube Music juntos,
-  por exemplo) - Complexidade: alta. Status: não iniciado.
+- **Recomendações contextuais por hora e dia da semana** (seção 10) - o ECHO aprende com o horário das escutas quais gêneros a pessoa ouve em cada período (madrugada, manhã, tarde e noite, em dia útil e no fim de semana) e puxa o ranking e o Caos para eles. Desenho decidido com o usuário em 2026-12-08. Status: em andamento (0.10.0).

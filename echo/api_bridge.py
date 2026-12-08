@@ -21,6 +21,7 @@ from echo.core import historico as historico_mod
 from echo.core import continuacao as continuacao_mod
 from echo.core import em_alta as em_alta_mod
 from echo.core import redescobertas as redescobertas_mod
+from echo.core import descobertas as descobertas_mod
 from echo.core import versoes as versoes_mod
 from echo.core import identificar as identificar_mod
 from echo.providers import obter_provedor, ProvedorIndisponivel
@@ -218,6 +219,11 @@ class _API(BaseHTTPRequestHandler):
             # escuta), sem chamada ao provedor.
             quantidade = _inteiro((params.get("quantidade") or [1])[0], 1)
             self._responder_json({"redescobertas": redescobertas_mod.obter_redescobertas(discord_user_id, quantidade)})
+        elif caminho == "/descobertas":
+            # Seção 11 do ECHO_SPEC (0.9.0): lista da semana de artistas novos.
+            # A geração roda em segundo plano; a resposta sai na hora.
+            forcar = (params.get("forcar") or ["0"])[0] == "1"
+            self._responder_json(descobertas_mod.pedir_descobertas(discord_user_id, obter_provedor, forcar))
         else:
             self._responder_404()
 
