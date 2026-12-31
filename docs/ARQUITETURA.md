@@ -716,3 +716,7 @@ A decisão que ficou: o ECHO continua sendo só inteligência musical, e o playe
 ## Logs
 
 `echo/registro.py` (cópia do modelo da CLIO, 0.5.1) grava em `%LOCALAPPDATA%\Ecossistema\ECHO\Logs\AAAA-MM-DD.log`, um arquivo por dia, 30 dias de retenção e limpeza ao iniciar. Linha no formato `AAAA-MM-DD hh:mm:ss,mmm NÍVEL módulo: mensagem`, com traceback completo nos erros. `print`, stderr e exceções não tratadas também vão para o log, porque o ECHO roda com `pythonw`. Só `echo/main.py` chama `registro.configurar("ECHO")`. Antes da 0.5.1, `echo/runtime_log.py` espelhava stdout e stderr em `logs/` dentro do repositório, sem limpeza.
+
+## Segurança (0.10.1)
+
+Escutar em `127.0.0.1` não basta: uma página qualquer aberta no navegador do PC também alcança a porta. O componente `guarda-local` (`echo/guarda_local.py`, fonte na GAIA) confere cada pedido antes da rota: `Host` tem de ser `127.0.0.1`, `localhost` ou `[::1]`; `Origin`, quando vem, tem de ser a própria página; e `Sec-Fetch-Site` de outra origem é recusado. Programa local não manda esses dois últimos e passa. Resposta da recusa: 403 com JSON.

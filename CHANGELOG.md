@@ -4,6 +4,14 @@ Este arquivo registra as mudanças importantes do projeto. O formato segue o [Ke
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-31
+
+### Segurança
+- **Só os programas do próprio PC usam a ponte local:** um pedido vindo de outra página aberta no navegador, ou com outro endereço no cabeçalho, agora é recusado (403). GAIA, IRIS e a janela do projeto continuam iguais.
+
+### Interno
+- Componente `guarda-local` v1 da GAIA (`echo/guarda_local.py`), com teste.
+
 ## [0.10.0] - 2026-12-08
 
 ### Adicionado
