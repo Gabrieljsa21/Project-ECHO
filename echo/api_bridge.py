@@ -24,6 +24,7 @@ from echo.core import redescobertas as redescobertas_mod
 from echo.core import descobertas as descobertas_mod
 from echo.core import versoes as versoes_mod
 from echo.core import identificar as identificar_mod
+from echo.guarda_local import GuardaLocal
 from echo.providers import obter_provedor, ProvedorIndisponivel
 
 log = logging.getLogger(__name__)
@@ -95,7 +96,7 @@ class _ProvedorVazio:
         return []
 
 
-class _API(BaseHTTPRequestHandler):
+class _API(GuardaLocal, BaseHTTPRequestHandler):
     def _responder_json(self, dados, status=200):
         corpo = json.dumps(dados).encode("utf-8")
         self.send_response(status)
